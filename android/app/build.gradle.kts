@@ -24,7 +24,7 @@ gradle.taskGraph.whenReady {
 }
 
 android {
-    namespace = "com.elc.cuentasdebolsillo"
+    namespace = "com.cdb.cuentasdebolsillo"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -39,7 +39,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.elc.cuentasdebolsillo"
+        applicationId = "com.cdb.cuentasdebolsillo"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -55,6 +55,7 @@ android {
                 keyPassword = keystoreProperties["keyPassword"] as String
                 storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+                storeType = keystoreProperties["storeType"] as String? ?: "jks"
             }
         }
     }

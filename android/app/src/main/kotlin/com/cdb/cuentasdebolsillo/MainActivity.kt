@@ -1,4 +1,4 @@
-package com.elc.cuentasdebolsillo
+package com.cdb.cuentasdebolsillo
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 
