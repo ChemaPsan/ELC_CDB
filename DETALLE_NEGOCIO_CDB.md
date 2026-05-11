@@ -2,11 +2,11 @@
 
 ## 1. Resumen ejecutivo
 
-Cuentas de Bolsillo (CDB) es una app de control financiero personal y operativo para personas y pequeños negocios que necesitan claridad sobre ingresos, gastos, cuentas por cobrar, cuentas por pagar, pagos parciales, planes de ahorro, estados de cuenta y respaldo de información.
+Cuentas de Bolsillo (CDB) es una app de control financiero personal y operativo para personas y pequeños negocios que necesitan claridad sobre ingresos, gastos, cuentas por cobrar, cuentas por pagar, pagos parciales, planes de ahorro, agenda, estados de cuenta y respaldo de información.
 
 La app esta diseñada para usuarios que no quieren usar un sistema contable complejo, pero si necesitan entender su flujo de dinero con precisión: cuanto entro, cuanto salió, quien debe, a quien se le debe, que vence este mes, que ya se pago, que falta por cobrar y cual es la utilidad real del periodo.
 
-El valor central de CDB es separar movimientos reales de compromisos programados. Esto permite que las compras a crédito, ventas a parcialidades, cuentas pendientes y pagos programados no distorsionen la lectura financiera del usuario.
+El valor central de CDB es separar movimientos reales de compromisos programados y conectarlos con una agenda diaria. Esto permite que las compras a crédito, ventas a parcialidades, cuentas pendientes, pagos programados, eventos, notas y tareas no distorsionen la lectura financiera del usuario, pero si queden organizados por fecha.
 
 ## 2. Problema que resuelve
 
@@ -18,6 +18,8 @@ Muchos usuarios administran su dinero con notas, libretas, hojas de calculo, cha
 - No saber cuanto toca pagar de una compra a crédito durante un periodo.
 - Perder el historial de abonos, pagos parciales o saldos pendientes.
 - No distinguir entre deuda total, parcialidad programada y pago aplicado.
+- No tener una vista diaria para juntar pendientes financieros, eventos, notas y tareas.
+- Olvidar actividades relacionadas con cobros, pagos o compromisos del día.
 - No tener estados de cuenta simples para revisar periodos.
 - No contar con respaldo al cambiar de celular.
 - Depender de sistemas demasiado complejos para necesidades cotidianas.
@@ -37,6 +39,7 @@ CDB resuelve esto con una experiencia enfocada en operación diaria, control por
 - Usuarios que manejan préstamos, abonos o compromisos personales.
 - Usuarios que quieren ahorrar por metas.
 - Personas que necesitan exportar estados de cuenta simples.
+- Personas que quieren organizar eventos, notas y pendientes junto con sus registros financieros.
 
 ### Casos de uso frecuentes
 
@@ -51,6 +54,9 @@ CDB resuelve esto con una experiencia enfocada en operación diaria, control por
 - Distribuir pagos entre registros específicos.
 - Consultar saldos pendientes.
 - Ver vencimientos del día o del mes.
+- Consultar una agenda por día, mes y año.
+- Registrar eventos, notas y checklists por fecha.
+- Crear movimientos financieros desde una fecha seleccionada en calendario.
 - Exportar estado de cuenta en PDF o Excel.
 - Respaldar información para cambiar de celular.
 
@@ -69,6 +75,8 @@ La app permite responder preguntas clave:
 - Que cobros ya recibí.
 - Que pagos ya realice.
 - Que parcialidades vencen.
+- Que eventos, notas o pendientes tengo en una fecha.
+- En que días o meses tengo actividad registrada.
 - Cual es mi utilidad del mes.
 - Cual es mi utilidad histórica.
 - Que información puedo exportar o respaldar.
@@ -90,11 +98,13 @@ El dashboard es la vista ejecutiva de la app. Muestra:
 - Cuentas por cobrar pendientes.
 - Cuentas por pagar pendientes.
 - Ahorros acumulados.
+- Agenda por fecha.
 - Utilidad del mes.
 - Utilidad histórica.
 - Acceso a estados de cuenta.
 - Acceso a noticias o sitio externo.
 - Acceso rápido al registro de movimientos.
+- Acceso rápido a agenda, eventos, notas y checklists.
 
 Reglas importantes:
 
@@ -372,15 +382,17 @@ La app programa recordatorios locales para:
 
 - Cuentas por cobrar.
 - Cuentas por pagar.
+- Eventos de Agenda.
 
 Reglas:
 
 - Se notifican el día del vencimiento.
-- La hora objetivo es 10:00 a.m. hora local.
+- La hora objetivo para cuentas por cobrar y pagar es 10:00 a.m. hora local.
+- La hora objetivo para eventos de Agenda es 9:00 a.m. hora local.
 - Los textos respetan el idioma configurado en la app.
 - Soporta Android e iOS mediante notificaciones locales.
 
-Esto ayuda a reducir olvidos de cobro o pago.
+Esto ayuda a reducir olvidos de cobro, pago o eventos importantes del día.
 
 ### 5.16 Perfil y configuración
 
@@ -456,6 +468,56 @@ Objetivo:
 - Evitar secciones vacías.
 - Ayudar al usuario a comparar comportamiento mensual.
 
+### 5.21 Agenda / Calendario
+
+CDB incluye una sección de Agenda al mismo nivel que Resumen, Ingresos y Gastos.
+
+La Agenda permite:
+
+- Ver calendario mensual.
+- Ver navegación anual por meses.
+- Seleccionar un día específico.
+- Consultar detalle del día seleccionado.
+- Registrar eventos.
+- Registrar notas con título y contenido.
+- Crear checklists con tareas marcables.
+- Registrar ingresos desde una fecha seleccionada.
+- Registrar gastos desde una fecha seleccionada.
+- Registrar cuentas por cobrar desde una fecha seleccionada.
+- Ver indicadores visuales en días con actividad.
+- Ver indicadores visuales en meses con actividad dentro de la vista anual.
+
+Tipos de actividad que generan indicadores:
+
+- Eventos.
+- Notas.
+- Checklists.
+- Ingresos.
+- Gastos.
+- Cuentas por cobrar creadas.
+- Fechas programadas de cuentas por cobrar o pagar.
+
+Acciones rápidas:
+
+- Registrar ingreso.
+- Registrar gasto.
+- Registrar cuenta por cobrar.
+- Agregar evento.
+- Agregar nota.
+- Agregar checklist.
+
+Cuando un día tiene registros financieros, la Agenda muestra un indicador con cantidad en la acción correspondiente. Al seleccionar ese indicador, la app dirige al usuario a la pantalla existente de Ingresos, Gastos o Cuentas por cobrar, filtrada o contextualizada según corresponda.
+
+Reglas de Agenda:
+
+- La fecha seleccionada se usa como fecha base para ingresos, gastos, cuentas por cobrar, eventos, notas y checklists.
+- Los eventos pueden tener descripción, hora opcional y notificación.
+- Las notificaciones de eventos se programan a las 9:00 a.m. del día del evento.
+- Las notas se muestran por título y permiten consultar o editar el contenido.
+- Los checklists permiten marcar y desmarcar tareas individuales.
+- La Agenda no sincroniza con calendarios externos.
+- La Agenda conserva la filosofía local-first de la app.
+
 ## 6. Reglas de negocio principales
 
 ### 6.1 Totales mensuales
@@ -504,6 +566,19 @@ Utilidad histórica = ingresos de todo el tiempo - gastos de todo el tiempo.
 - No combina datos para evitar duplicados.
 - Solo se restaura si archivo, versión y contraseña son validos.
 
+### 6.9 Agenda
+
+- La Agenda organiza información por fecha.
+- Seleccionar un día define el contexto de las acciones rápidas.
+- Registrar ingreso desde Agenda usa la fecha seleccionada como fecha del ingreso.
+- Registrar gasto desde Agenda usa la fecha seleccionada como fecha del gasto.
+- Registrar cuenta por cobrar desde Agenda usa la fecha seleccionada como fecha base de cobro.
+- Los eventos se notifican a las 9:00 a.m. del día del evento si la notificación está activa.
+- Las notas requieren título y contenido.
+- Los checklists pueden tener título opcional y tareas marcables individualmente.
+- Los indicadores visuales muestran actividad en días o meses sin saturar el calendario con detalle.
+- Los datos de Agenda se incluyen en el respaldo local cifrado.
+
 ## 7. Datos que administra la app
 
 ### Movimientos
@@ -550,6 +625,19 @@ Utilidad histórica = ingresos de todo el tiempo - gastos de todo el tiempo.
 - Fecha objetivo.
 - Aportaciones.
 
+### Agenda
+
+- Eventos.
+- Fecha del evento.
+- Hora opcional del evento.
+- Descripción del evento.
+- Estado de notificación del evento.
+- Notas con título y contenido.
+- Checklists con título.
+- Elementos de checklist.
+- Estado completado/no completado por elemento.
+- Fechas asociadas a eventos, notas y checklists.
+
 ### Respaldos
 
 - Metadatos de respaldo.
@@ -579,6 +667,7 @@ La navegación se organiza alrededor de:
 - Detalles de ingresos y gastos.
 - Cuentas por cobrar.
 - Cuentas por pagar.
+- Agenda / Calendario.
 - Ahorros.
 - Estados de cuenta.
 - Perfil.
@@ -606,6 +695,8 @@ La app diferencia entre:
 - Movimientos de solo lectura.
 - Compromisos programados.
 - Movimientos reales.
+- Actividades de agenda.
+- Acciones de registro y acciones de consulta.
 
 Esto evita que el usuario intente modificar información en el lugar equivocado.
 
@@ -628,6 +719,7 @@ La app cuida:
 - Evitar solapamientos.
 - Tamaños responsivos.
 - Pantallas móviles.
+- Uso de indicadores pequeños para actividad en calendario sin saturar la vista.
 
 ## 9. Seguridad, privacidad y confianza
 
@@ -650,6 +742,10 @@ Esto puede comunicarse comercialmente como:
 - Separación entre dinero real y compromisos futuros.
 - Cuentas por cobrar y pagar con registros independientes.
 - Planes de pago sugeridos y personalizados.
+- Agenda integrada por día, mes y año.
+- Eventos, notas y checklists relacionados con fechas.
+- Accesos rápidos desde calendario para crear ingresos, gastos y cuentas por cobrar.
+- Indicadores visuales de actividad diaria y mensual.
 - Aplicación de pagos/cobros a registros específicos.
 - Estados de cuenta PDF/Excel.
 - Respaldo local cifrado sin backend.
@@ -681,6 +777,8 @@ Esto puede comunicarse comercialmente como:
 - Controla lo que cobras, lo que pagas y lo que falta.
 - Tu dinero claro, sin sistemas contables complicados.
 - Lleva tus cuentas por cobrar y por pagar en el bolsillo.
+- Organiza tus cobros, pagos, eventos, notas y pendientes por fecha.
+- Convierte tu calendario en una agenda financiera diaria.
 - Entiende tu utilidad real del mes.
 - Respalda tus datos sin subirlos a servidores.
 
@@ -702,6 +800,9 @@ Esto puede comunicarse comercialmente como:
 - Adjuntar comprobantes o fotos.
 - Exportación con logo del negocio.
 - Recordatorios configurables.
+- Eventos recurrentes en Agenda.
+- Sincronización opcional con calendarios externos.
+- Categorías o etiquetas para eventos y notas.
 - Respaldo automático local.
 - Sincronización privada entre dispositivos.
 - Importación combinada sin duplicados.
@@ -711,6 +812,8 @@ Esto puede comunicarse comercialmente como:
 - El usuario puede olvidar la contraseña del respaldo; debe comunicarse claramente que no se puede recuperar.
 - El archivo de respaldo debe guardarse en un lugar seguro.
 - Al no tener backend, la app depende de que el usuario respalde manualmente.
+- La Agenda no sustituye un calendario externo colaborativo; su enfoque es organización local financiera y operativa.
+- Los eventos recurrentes y sincronización con calendarios externos quedan como mejoras futuras.
 - Si se orienta a negocios mas formales, podrían requerirse categorías fiscales.
 - La simplicidad es parte del valor; agregar demasiadas funciones puede afectar adopción.
 - iOS debe validarse en entorno Apple para compilaciones finales y permisos específicos.
@@ -719,11 +822,11 @@ Esto puede comunicarse comercialmente como:
 
 CDB puede posicionarse como:
 
-> Una app sencilla para saber cuanto cobras, cuanto pagas, quien te debe, a quien le debes y como se mueve realmente tu dinero.
+> Una app sencilla para saber cuanto cobras, cuanto pagas, quien te debe, a quien le debes, que tienes pendiente por fecha y como se mueve realmente tu dinero.
 
 Mensaje comercial corto:
 
-> Controla ingresos, gastos, deudas, abonos, ahorro y estados de cuenta sin complicarte con sistemas contables.
+> Controla ingresos, gastos, deudas, abonos, ahorro, agenda y estados de cuenta sin complicarte con sistemas contables.
 
 Mensaje de privacidad:
 
@@ -740,7 +843,8 @@ Su mayor fortaleza comercial esta en convertir registros cotidianos en claridad 
 - Que falta por cobrar.
 - Que falta por pagar.
 - Que vence en el periodo.
+- Que eventos, notas y tareas tiene cada día.
 - Cual es la utilidad mensual.
 - Como respaldar la información.
 
-Para un análisis comercial, CDB tiene potencial en microemprendimiento, autoempleo, finanzas personales y negocios pequeños que operan con crédito, parcialidades o cobranza informal.
+Para un análisis comercial, CDB tiene potencial en microemprendimiento, autoempleo, finanzas personales y negocios pequeños que operan con crédito, parcialidades, cobranza informal o actividades diarias que necesitan organización por calendario.

@@ -4,11 +4,13 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../models/calendar_record.dart';
 import '../models/debt_record.dart';
 
 abstract class ReminderNotificationService {
-  Future<void> syncDebtReminders(
-    List<DebtRecord> debts, {
+  Future<void> syncReminders({
+    required List<DebtRecord> debts,
+    required List<CalendarEventRecord> calendarEvents,
     required bool isEnglish,
   });
 }
@@ -17,8 +19,9 @@ class NoopReminderNotificationService implements ReminderNotificationService {
   const NoopReminderNotificationService();
 
   @override
-  Future<void> syncDebtReminders(
-    List<DebtRecord> debts, {
+  Future<void> syncReminders({
+    required List<DebtRecord> debts,
+    required List<CalendarEventRecord> calendarEvents,
     required bool isEnglish,
   }) async {}
 }
@@ -28,8 +31,10 @@ class LocalReminderNotificationService implements ReminderNotificationService {
 
   static const _receivableChannelId = 'cdb_receivable_due';
   static const _payableChannelId = 'cdb_payable_due';
+  static const _calendarChannelId = 'cdb_calendar_events';
   static const _receivableChannelName = 'Cuentas por cobrar';
   static const _payableChannelName = 'Cuentas por pagar';
+  static const _calendarChannelName = 'Agenda';
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -37,8 +42,9 @@ class LocalReminderNotificationService implements ReminderNotificationService {
   bool _initialized = false;
 
   @override
-  Future<void> syncDebtReminders(
-    List<DebtRecord> debts, {
+  Future<void> syncReminders({
+    required List<DebtRecord> debts,
+    required List<CalendarEventRecord> calendarEvents,
     required bool isEnglish,
   }) async {
     await _ensureInitialized();
@@ -69,6 +75,18 @@ class LocalReminderNotificationService implements ReminderNotificationService {
           );
         }
       }
+    }
+
+    for (final event in calendarEvents) {
+      if (!event.notificationEnabled) continue;
+      final scheduledAt = event.notificationDateTime;
+      if (!scheduledAt.isAfter(now)) continue;
+
+      await _scheduleCalendarEventReminder(
+        event: event,
+        scheduledAt: scheduledAt,
+        isEnglish: isEnglish,
+      );
     }
   }
 
@@ -143,6 +161,35 @@ class LocalReminderNotificationService implements ReminderNotificationService {
           channelDescription: isReceivable
               ? 'Recordatorios de cuentas por cobrar.'
               : 'Recordatorios de cuentas por pagar.',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: const DarwinNotificationDetails(),
+        macOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+  }
+
+  Future<void> _scheduleCalendarEventReminder({
+    required CalendarEventRecord event,
+    required DateTime scheduledAt,
+    required bool isEnglish,
+  }) async {
+    await _plugin.zonedSchedule(
+      _stableId('calendar:${event.id}'),
+      isEnglish ? 'Agenda event' : 'Evento de agenda',
+      isEnglish
+          ? 'You have an event today: ${event.title}'
+          : 'Tienes un evento hoy: ${event.title}',
+      tz.TZDateTime.from(scheduledAt, tz.local),
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _calendarChannelId,
+          _calendarChannelName,
+          channelDescription: isEnglish
+              ? 'Calendar event reminders.'
+              : 'Recordatorios de eventos de agenda.',
           importance: Importance.high,
           priority: Priority.high,
         ),

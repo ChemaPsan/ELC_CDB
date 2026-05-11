@@ -10,7 +10,10 @@ enum IncomeRegisterType { ingresosDia, otrosIngresos }
 enum ExpenseRegisterType { gastoContado, gastoCredito }
 
 class _AddMovementSheet extends StatefulWidget {
-  const _AddMovementSheet();
+  final RegisterMovementType? initialType;
+  final DateTime? initialDate;
+
+  const _AddMovementSheet({this.initialType, this.initialDate});
 
   @override
   State<_AddMovementSheet> createState() => _AddMovementSheetState();
@@ -33,6 +36,22 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
 
   String? _selectedPayableId;
   String? _selectedReceivableId;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final initialDate = widget.initialDate;
+    if (initialDate != null) {
+      _date = DateTime(initialDate.year, initialDate.month, initialDate.day);
+      _nextDueDate = _date;
+    }
+
+    final initialType = widget.initialType;
+    if (initialType != null) {
+      _type = initialType;
+    }
+  }
 
   @override
   void dispose() {

@@ -24,6 +24,57 @@ class AppText {
   String get summary => english ? 'Summary' : 'Resumen';
   String get income => english ? 'Income' : 'Ingresos';
   String get expenses => english ? 'Expenses' : 'Gastos';
+  String get agenda => english ? 'Agenda' : 'Agenda';
+  String get calendar => english ? 'Calendar' : 'Calendario';
+  String get day => english ? 'Day' : 'Día';
+  String get month => english ? 'Month' : 'Mes';
+  String get year => english ? 'Year' : 'Año';
+  String get events => english ? 'Events' : 'Eventos';
+  String get noEvents =>
+      english ? 'No events for this day.' : 'No hay eventos para este día.';
+  String get notes => english ? 'Notes' : 'Notas';
+  String get noNotes =>
+      english ? 'No notes for this day.' : 'No hay notas para este día.';
+  String get checklists => english ? 'Checklists' : 'Listas';
+  String get noChecklists =>
+      english ? 'No checklists for this day.' : 'No hay listas para este día.';
+  String get addEvent => english ? 'Add event' : 'Agregar evento';
+  String get saveEvent => english ? 'Save event' : 'Guardar evento';
+  String get eventTitle => english ? 'Event title' : 'Título del evento';
+  String get eventDescription =>
+      english ? 'Description (optional)' : 'Descripción (opcional)';
+  String get eventTime =>
+      english ? 'Event time (optional)' : 'Hora del evento (opcional)';
+  String get notification => english ? 'Notification' : 'Notificación';
+  String get notifyAtNine => english
+      ? 'Notify at 9:00 AM on the event day.'
+      : 'Notificar a las 9:00 AM del día del evento.';
+  String get titleRequired => english ? 'Enter a title.' : 'Ingresa un título.';
+  String get addNote => english ? 'Add note' : 'Agregar nota';
+  String get saveNote => english ? 'Save note' : 'Guardar nota';
+  String get noteTitle => english ? 'Note title' : 'Título de la nota';
+  String get noteContent => english ? 'Note content' : 'Contenido de la nota';
+  String get noteRequired => english ? 'Enter a note.' : 'Ingresa una nota.';
+  String get addChecklist => english ? 'Add checklist' : 'Agregar checklist';
+  String get saveChecklist => english ? 'Save checklist' : 'Guardar lista';
+  String get checklistTitle =>
+      english ? 'Checklist title' : 'Título de la lista';
+  String get checklistItems => english ? 'Items' : 'Elementos';
+  String get checklistItemHint =>
+      english ? 'Task or pending item' : 'Tarea o pendiente';
+  String get checklistItemRequired =>
+      english ? 'Add at least one item.' : 'Agrega al menos un elemento.';
+  String get quickActions => english ? 'Quick actions' : 'Acciones rápidas';
+  String get selectedDate => english ? 'Selected date' : 'Fecha seleccionada';
+  String get previous => english ? 'Previous' : 'Anterior';
+  String get next => english ? 'Next' : 'Siguiente';
+  String get delete => english ? 'Delete' : 'Eliminar';
+  String get eventSaved => english ? 'Event saved.' : 'Evento guardado.';
+  String get noteSaved => english ? 'Note saved.' : 'Nota guardada.';
+  String get checklistSaved => english ? 'Checklist saved.' : 'Lista guardada.';
+  String get agendaHint => english
+      ? 'Events, notes, checklists and financial actions for the selected date.'
+      : 'Eventos, notas, listas y acciones financieras para la fecha seleccionada.';
   String get receivable => english ? 'Receivables' : 'Por cobrar';
   String get payable => english ? 'Payables' : 'Por pagar';
   String get pendingToReceive =>

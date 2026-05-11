@@ -1,4 +1,5 @@
 import 'package:cuentas_de_bolsillo/data/database/local_storage_service.dart';
+import 'package:cuentas_de_bolsillo/models/calendar_record.dart';
 import 'package:cuentas_de_bolsillo/models/debt_record.dart';
 import 'package:cuentas_de_bolsillo/models/movement_record.dart';
 import 'package:cuentas_de_bolsillo/models/profile_settings.dart';
@@ -21,12 +22,20 @@ class _FakeStorageService extends LocalStorageService {
     required List<MovementRecord> movements,
     required List<DebtRecord> debts,
     required List<SavingsPlanRecord> savingsPlans,
+    required List<CalendarEventRecord> calendarEvents,
+    required List<CalendarNoteRecord> calendarNotes,
+    required List<CalendarChecklistRecord> calendarChecklists,
     required ProfileSettings profile,
   }) async {
     _state = PersistedAppState(
       movements: List<MovementRecord>.from(movements),
       debts: List<DebtRecord>.from(debts),
       savingsPlans: List<SavingsPlanRecord>.from(savingsPlans),
+      calendarEvents: List<CalendarEventRecord>.from(calendarEvents),
+      calendarNotes: List<CalendarNoteRecord>.from(calendarNotes),
+      calendarChecklists: List<CalendarChecklistRecord>.from(
+        calendarChecklists,
+      ),
       profile: profile,
     );
   }
@@ -37,6 +46,9 @@ PersistedAppState _emptyState() {
     movements: const [],
     debts: const [],
     savingsPlans: const [],
+    calendarEvents: const [],
+    calendarNotes: const [],
+    calendarChecklists: const [],
     profile: ProfileSettings(
       name: ProfileSettings.defaultName,
       language: 'Espa\u00f1ol',
@@ -394,74 +406,82 @@ void main() {
     },
   );
 
-  test('account statement includes payable installments due in the month', () async {
-    final storage = _FakeStorageService(_emptyState());
-    final store = AppStore(storage: storage);
-    await _waitForInit(store);
+  test(
+    'account statement includes payable installments due in the month',
+    () async {
+      final storage = _FakeStorageService(_emptyState());
+      final store = AppStore(storage: storage);
+      await _waitForInit(store);
 
-    await store.createPayable(
-      amount: 1200,
-      concept: 'Laptop',
-      creditor: 'Tarjeta',
-      date: DateTime(2026, 4, 10),
-      nextDueDate: DateTime(2026, 5, 5),
-      installments: 3,
-    );
+      await store.createPayable(
+        amount: 1200,
+        concept: 'Laptop',
+        creditor: 'Tarjeta',
+        date: DateTime(2026, 4, 10),
+        nextDueDate: DateTime(2026, 5, 5),
+        installments: 3,
+      );
 
-    final aprilItems = store.statementItems(
-      DateTime(2026, 4, 1),
-      DateTime(2026, 4, 30),
-    );
-    final mayItems = store.statementItems(
-      DateTime(2026, 5, 1),
-      DateTime(2026, 5, 31),
-    );
-    final mayPayables = mayItems
-        .where((item) => item.section == StatementItemSection.payableDue)
-        .toList();
-    final maySummary = store.statementSummary(
-      DateTime(2026, 5, 1),
-      DateTime(2026, 5, 31),
-    );
+      final aprilItems = store.statementItems(
+        DateTime(2026, 4, 1),
+        DateTime(2026, 4, 30),
+      );
+      final mayItems = store.statementItems(
+        DateTime(2026, 5, 1),
+        DateTime(2026, 5, 31),
+      );
+      final mayPayables = mayItems
+          .where((item) => item.section == StatementItemSection.payableDue)
+          .toList();
+      final maySummary = store.statementSummary(
+        DateTime(2026, 5, 1),
+        DateTime(2026, 5, 31),
+      );
 
-    expect(
-      aprilItems.where((item) => item.section == StatementItemSection.payableDue),
-      isEmpty,
-    );
-    expect(mayPayables, hasLength(1));
-    expect(mayPayables.single.concept, 'Laptop');
-    expect(mayPayables.single.amount, 400);
-    expect(maySummary.payableDueInPeriod, 400);
-  });
+      expect(
+        aprilItems.where(
+          (item) => item.section == StatementItemSection.payableDue,
+        ),
+        isEmpty,
+      );
+      expect(mayPayables, hasLength(1));
+      expect(mayPayables.single.concept, 'Laptop');
+      expect(mayPayables.single.amount, 400);
+      expect(maySummary.payableDueInPeriod, 400);
+    },
+  );
 
-  test('encrypted backup can restore app data with the right password', () async {
-    final storage = _FakeStorageService(_emptyState());
-    final store = AppStore(storage: storage);
-    await _waitForInit(store);
+  test(
+    'encrypted backup can restore app data with the right password',
+    () async {
+      final storage = _FakeStorageService(_emptyState());
+      final store = AppStore(storage: storage);
+      await _waitForInit(store);
 
-    await store.registerIncome(
-      isDaily: true,
-      amount: 500,
-      concept: 'Venta',
-      person: 'Caja',
-      date: DateTime(2026, 5, 1),
-    );
+      await store.registerIncome(
+        isDaily: true,
+        amount: 500,
+        concept: 'Venta',
+        person: 'Caja',
+        date: DateTime(2026, 5, 1),
+      );
 
-    final service = BackupTransferService();
-    final bytes = await service.createBackupBytes(
-      state: store.exportState(),
-      password: '1234',
-      appVersion: 'test',
-    );
-    final restored = await service.restoreBackupBytes(
-      bytes: bytes,
-      password: '1234',
-    );
+      final service = BackupTransferService();
+      final bytes = await service.createBackupBytes(
+        state: store.exportState(),
+        password: '1234',
+        appVersion: 'test',
+      );
+      final restored = await service.restoreBackupBytes(
+        bytes: bytes,
+        password: '1234',
+      );
 
-    expect(restored.movements, hasLength(1));
-    expect(restored.movements.single.concept, 'Venta');
-    expect(restored.profile.name, ProfileSettings.defaultName);
-  });
+      expect(restored.movements, hasLength(1));
+      expect(restored.movements.single.concept, 'Venta');
+      expect(restored.profile.name, ProfileSettings.defaultName);
+    },
+  );
 
   test('encrypted backup rejects a wrong password', () async {
     final service = BackupTransferService();

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../data/database/local_storage_service.dart';
+import '../models/calendar_record.dart';
 import '../models/debt_record.dart';
 import '../models/movement_record.dart';
 import '../models/profile_settings.dart';
@@ -48,6 +49,9 @@ class AppStore extends ChangeNotifier {
   final List<MovementRecord> _movements = [];
   final List<DebtRecord> _debts = [];
   final List<SavingsPlanRecord> _savingsPlans = [];
+  final List<CalendarEventRecord> _calendarEvents = [];
+  final List<CalendarNoteRecord> _calendarNotes = [];
+  final List<CalendarChecklistRecord> _calendarChecklists = [];
 
   bool _isInitialized = false;
   bool _isSaving = false;
@@ -64,6 +68,12 @@ class AppStore extends ChangeNotifier {
   List<MovementRecord> get movements => List.unmodifiable(_movements);
   List<DebtRecord> get debts => List.unmodifiable(_debts);
   List<SavingsPlanRecord> get savingsPlans => List.unmodifiable(_savingsPlans);
+  List<CalendarEventRecord> get calendarEvents =>
+      List.unmodifiable(_calendarEvents);
+  List<CalendarNoteRecord> get calendarNotes =>
+      List.unmodifiable(_calendarNotes);
+  List<CalendarChecklistRecord> get calendarChecklists =>
+      List.unmodifiable(_calendarChecklists);
   ProfileSettings get profile => _profile;
 
   String _id() => DateTime.now().microsecondsSinceEpoch.toString();
@@ -180,11 +190,20 @@ class AppStore extends ChangeNotifier {
     _savingsPlans
       ..clear()
       ..addAll(state.savingsPlans);
+    _calendarEvents
+      ..clear()
+      ..addAll(state.calendarEvents);
+    _calendarNotes
+      ..clear()
+      ..addAll(state.calendarNotes);
+    _calendarChecklists
+      ..clear()
+      ..addAll(state.calendarChecklists);
     _profile = state.profile;
 
     _isInitialized = true;
     notifyListeners();
-    await _syncDebtNotifications();
+    await _syncNotifications();
   }
 
   Future<void> _persist() async {
@@ -195,12 +214,15 @@ class AppStore extends ChangeNotifier {
       movements: _movements,
       debts: _debts,
       savingsPlans: _savingsPlans,
+      calendarEvents: _calendarEvents,
+      calendarNotes: _calendarNotes,
+      calendarChecklists: _calendarChecklists,
       profile: _profile,
     );
 
     _isSaving = false;
     notifyListeners();
-    await _syncDebtNotifications();
+    await _syncNotifications();
   }
 
   PersistedAppState exportState() {
@@ -208,6 +230,11 @@ class AppStore extends ChangeNotifier {
       movements: List<MovementRecord>.from(_movements),
       debts: List<DebtRecord>.from(_debts),
       savingsPlans: List<SavingsPlanRecord>.from(_savingsPlans),
+      calendarEvents: List<CalendarEventRecord>.from(_calendarEvents),
+      calendarNotes: List<CalendarNoteRecord>.from(_calendarNotes),
+      calendarChecklists: List<CalendarChecklistRecord>.from(
+        _calendarChecklists,
+      ),
       profile: _profile,
     );
   }
@@ -222,16 +249,26 @@ class AppStore extends ChangeNotifier {
     _savingsPlans
       ..clear()
       ..addAll(state.savingsPlans);
+    _calendarEvents
+      ..clear()
+      ..addAll(state.calendarEvents);
+    _calendarNotes
+      ..clear()
+      ..addAll(state.calendarNotes);
+    _calendarChecklists
+      ..clear()
+      ..addAll(state.calendarChecklists);
     _profile = state.profile;
 
     notifyListeners();
     await _persist();
   }
 
-  Future<void> _syncDebtNotifications() async {
+  Future<void> _syncNotifications() async {
     try {
-      await _notificationService.syncDebtReminders(
-        List.unmodifiable(_debts),
+      await _notificationService.syncReminders(
+        debts: List.unmodifiable(_debts),
+        calendarEvents: List.unmodifiable(_calendarEvents),
         isEnglish: _profile.isEnglish,
       );
     } catch (error) {
@@ -848,6 +885,267 @@ class AppStore extends ChangeNotifier {
   List<DebtRecord> get payables =>
       _debts.where((d) => d.kind == DebtKind.payable).toList();
 
+  List<CalendarEventRecord> calendarEventsForDay(DateTime day) {
+    final list = _calendarEvents
+        .where((event) => _isSameDay(event.eventDate, day))
+        .toList();
+    list.sort((a, b) {
+      final aTime = a.eventTime ?? a.eventDate;
+      final bTime = b.eventTime ?? b.eventDate;
+      return aTime.compareTo(bTime);
+    });
+    return list;
+  }
+
+  List<CalendarNoteRecord> calendarNotesForDay(DateTime day) {
+    final list = _calendarNotes
+        .where((note) => _isSameDay(note.noteDate, day))
+        .toList();
+    list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return list;
+  }
+
+  List<CalendarChecklistRecord> calendarChecklistsForDay(DateTime day) {
+    final list = _calendarChecklists
+        .where((checklist) => _isSameDay(checklist.checklistDate, day))
+        .toList();
+    list.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return list;
+  }
+
+  bool hasCalendarActivity(DateTime day) {
+    if (_calendarEvents.any((event) => _isSameDay(event.eventDate, day))) {
+      return true;
+    }
+    if (_calendarNotes.any((note) => _isSameDay(note.noteDate, day))) {
+      return true;
+    }
+    if (_calendarChecklists.any(
+      (checklist) => _isSameDay(checklist.checklistDate, day),
+    )) {
+      return true;
+    }
+    if (_movements.any((movement) => _isSameDay(movement.date, day))) {
+      return true;
+    }
+    for (final debt in _debts) {
+      for (final charge in debt.charges) {
+        if (charge.paymentPlan.any((p) => _isSameDay(p.dueDate, day))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  bool hasCalendarActivityInMonth(DateTime month) {
+    bool sameMonth(DateTime date) => _isSameMonth(date, month);
+
+    if (_calendarEvents.any((event) => sameMonth(event.eventDate))) {
+      return true;
+    }
+    if (_calendarNotes.any((note) => sameMonth(note.noteDate))) {
+      return true;
+    }
+    if (_calendarChecklists.any(
+      (checklist) => sameMonth(checklist.checklistDate),
+    )) {
+      return true;
+    }
+    if (_movements.any((movement) => sameMonth(movement.date))) {
+      return true;
+    }
+    for (final debt in _debts) {
+      for (final charge in debt.charges) {
+        if (charge.paymentPlan.any((p) => sameMonth(p.dueDate))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  Future<void> createCalendarEvent({
+    required String title,
+    required String description,
+    required DateTime eventDate,
+    DateTime? eventTime,
+    required bool notificationEnabled,
+  }) async {
+    final now = DateTime.now();
+    _calendarEvents.add(
+      CalendarEventRecord(
+        id: _id(),
+        title: title,
+        description: description,
+        eventDate: DateTime(eventDate.year, eventDate.month, eventDate.day),
+        eventTime: eventTime,
+        notificationEnabled: notificationEnabled,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateCalendarEvent({
+    required String eventId,
+    required String title,
+    required String description,
+    required DateTime eventDate,
+    DateTime? eventTime,
+    required bool notificationEnabled,
+  }) async {
+    final index = _calendarEvents.indexWhere((event) => event.id == eventId);
+    if (index == -1) return;
+
+    _calendarEvents[index] = _calendarEvents[index].copyWith(
+      title: title,
+      description: description,
+      eventDate: DateTime(eventDate.year, eventDate.month, eventDate.day),
+      eventTime: eventTime,
+      clearEventTime: eventTime == null,
+      notificationEnabled: notificationEnabled,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> deleteCalendarEvent(String eventId) async {
+    _calendarEvents.removeWhere((event) => event.id == eventId);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> createCalendarNote({
+    required String title,
+    required String content,
+    required DateTime noteDate,
+  }) async {
+    final now = DateTime.now();
+    _calendarNotes.add(
+      CalendarNoteRecord(
+        id: _id(),
+        title: title,
+        content: content,
+        noteDate: DateTime(noteDate.year, noteDate.month, noteDate.day),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateCalendarNote({
+    required String noteId,
+    required String title,
+    required String content,
+  }) async {
+    final index = _calendarNotes.indexWhere((note) => note.id == noteId);
+    if (index == -1) return;
+
+    _calendarNotes[index] = _calendarNotes[index].copyWith(
+      title: title,
+      content: content,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> deleteCalendarNote(String noteId) async {
+    _calendarNotes.removeWhere((note) => note.id == noteId);
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> createCalendarChecklist({
+    required String title,
+    required DateTime checklistDate,
+    required List<String> items,
+  }) async {
+    final now = DateTime.now();
+    _calendarChecklists.add(
+      CalendarChecklistRecord(
+        id: _id(),
+        title: title,
+        checklistDate: DateTime(
+          checklistDate.year,
+          checklistDate.month,
+          checklistDate.day,
+        ),
+        items: List.generate(
+          items.length,
+          (index) => CalendarChecklistItemRecord(
+            id: '${_id()}_$index',
+            text: items[index],
+            isCompleted: false,
+          ),
+        ),
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateCalendarChecklist({
+    required String checklistId,
+    required String title,
+    required List<CalendarChecklistItemRecord> items,
+  }) async {
+    final index = _calendarChecklists.indexWhere(
+      (checklist) => checklist.id == checklistId,
+    );
+    if (index == -1) return;
+
+    _calendarChecklists[index] = _calendarChecklists[index].copyWith(
+      title: title,
+      items: items,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> toggleCalendarChecklistItem({
+    required String checklistId,
+    required int itemIndex,
+    required bool isCompleted,
+  }) async {
+    final index = _calendarChecklists.indexWhere(
+      (checklist) => checklist.id == checklistId,
+    );
+    if (index == -1) return;
+
+    final checklist = _calendarChecklists[index];
+    if (itemIndex < 0 || itemIndex >= checklist.items.length) return;
+
+    final updatedItems = List<CalendarChecklistItemRecord>.from(
+      checklist.items,
+    );
+    updatedItems[itemIndex] = updatedItems[itemIndex].copyWith(
+      isCompleted: isCompleted,
+    );
+
+    _calendarChecklists[index] = checklist.copyWith(
+      items: updatedItems,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> deleteCalendarChecklist(String checklistId) async {
+    _calendarChecklists.removeWhere((checklist) => checklist.id == checklistId);
+    notifyListeners();
+    await _persist();
+  }
+
   bool _isSameMonth(DateTime a, DateTime month) {
     return a.year == month.year && a.month == month.month;
   }
@@ -1076,6 +1374,24 @@ class AppStore extends ChangeNotifier {
 
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
+  }
+
+  int incomeRecordCountForDay(DateTime day) => incomeItemsForDay(day).length;
+
+  int expenseRecordCountForDay(DateTime day) {
+    return _movements.where((m) {
+      final isExpense =
+          m.type == MovementType.expenseCash ||
+          m.type == MovementType.expenseCredit;
+      return isExpense && _isSameDay(m.date, day);
+    }).length;
+  }
+
+  int receivableRecordCountForDay(DateTime day) {
+    return _movements.where((m) {
+      return m.type == MovementType.receivableCreated &&
+          _isSameDay(m.date, day);
+    }).length;
   }
 
   List<PeriodExpenseItem> _payableScheduleItemsInRange(

@@ -1,7 +1,7 @@
 name: cuentas_de_bolsillo
 description: "Cuentas de Bolsillo"
 publish_to: 'none'
-version: 1.2.0+12
+version: 1.2.2+14
 
 environment:
   sdk: ^3.11.0

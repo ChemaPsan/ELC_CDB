@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../state/app_store.dart';
 import '../../models/debt_record.dart';
+import '../../models/calendar_record.dart';
 import 'widgets/line_item.dart';
 import '../../models/movement_record.dart';
 import '../../models/profile_settings.dart';
@@ -24,6 +25,7 @@ part 'dashboard_details_part.dart';
 part 'dashboard_movements_part.dart';
 part 'dashboard_monthly_part.dart';
 part 'dashboard_savings_part.dart';
+part 'dashboard_agenda_part.dart';
 
 double _cdbPagePadding(BuildContext context) {
   final width = MediaQuery.sizeOf(context).width;
@@ -109,6 +111,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
       backgroundColor: Colors.transparent,
       builder: (_) => const _AddMovementSheet(),
     );
+  }
+
+  void _selectAgendaFinancialDay(DateTime day) {
+    setState(() {
+      _dateView = _DashboardDateView.day;
+      _selectedDay = DateTime(day.year, day.month, day.day);
+      _selectedMonth = DateTime(day.year, day.month, 1);
+    });
   }
 
   Widget _buildHeader(BuildContext context) {
@@ -442,7 +452,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         gradient: CdbColors.appBackgroundGradientOf(context),
       ),
       child: DefaultTabController(
-        length: 3,
+        length: 4,
         child: Scaffold(
           backgroundColor: Colors.transparent,
           floatingActionButton: Material(
@@ -569,6 +579,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
+                              Tab(
+                                child: Text(
+                                  text.agenda,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -586,6 +603,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 dateView: _dateView,
                                 selectedDay: _activeDay,
                                 selectedMonth: _selectedMonth,
+                              ),
+                              _AgendaTab(
+                                onFinancialDaySelected:
+                                    _selectAgendaFinancialDay,
                               ),
                             ],
                           ),
