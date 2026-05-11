@@ -1250,6 +1250,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     required String description,
     required VoidCallback onTap,
     bool danger = false,
+    bool isPlus = false,
   }) {
     final color = danger ? Colors.red.shade700 : CdbColors.brandIntense;
     final background = danger ? Colors.red.shade50 : CdbColors.panelTint;
@@ -1287,9 +1288,24 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w900),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: color,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      if (isPlus) ...[
+                        const SizedBox(width: 8),
+                        _plusBadge(context),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -1440,9 +1456,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      isEnglish
-                          ? 'Backup and transfer'
-                          : 'Respaldo y transferencia',
+                      AppText(isEnglish).backupAndTransfer,
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 14,
@@ -1452,20 +1466,21 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   const SizedBox(height: 8),
                   _resetOption(
                     icon: Icons.enhanced_encryption_outlined,
-                    label: isEnglish
-                        ? 'Backup and transfer'
-                        : 'Respaldo y transferencia',
+                    label: AppText(isEnglish).backupAndTransfer,
+                    isPlus: true,
                     description: isEnglish
                         ? 'Export or restore your CDB data with a protected file.'
                         : 'Exporta o restaura tus datos de CDB con un archivo protegido.',
                     onTap: () {
-                      final navigator = Navigator.of(context);
-                      navigator.pop();
-                      navigator.push(
-                        MaterialPageRoute(
-                          builder: (_) => const BackupTransferScreen(),
-                        ),
-                      );
+                      _guardPlusFeature(context, AppFeature.backup, () {
+                        final navigator = Navigator.of(context);
+                        navigator.pop();
+                        navigator.push(
+                          MaterialPageRoute(
+                            builder: (_) => const BackupTransferScreen(),
+                          ),
+                        );
+                      });
                     },
                   ),
                   const SizedBox(height: 18),
@@ -1765,8 +1780,7 @@ class _BackupTransferScreenState extends State<BackupTransferScreen> {
                         );
                         return;
                       }
-                      if (exportMode &&
-                          password != confirmCtrl.text.trim()) {
+                      if (exportMode && password != confirmCtrl.text.trim()) {
                         _showCdbNotice(
                           sheetContext,
                           text.english
@@ -1796,9 +1810,7 @@ class _BackupTransferScreenState extends State<BackupTransferScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(
-          text.english
-              ? 'Replace current data?'
-              : 'Reemplazar datos actuales?',
+          text.english ? 'Replace current data?' : 'Reemplazar datos actuales?',
         ),
         content: Text(
           text.english
@@ -1896,7 +1908,8 @@ class _BackupTransferScreenState extends State<BackupTransferScreen> {
 
     try {
       final file = picked.files.single;
-      final bytes = file.bytes ??
+      final bytes =
+          file.bytes ??
           (file.path == null ? null : await File(file.path!).readAsBytes());
       if (bytes == null) {
         throw const BackupTransferException('invalidFile');

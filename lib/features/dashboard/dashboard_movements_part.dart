@@ -49,7 +49,11 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
 
     final initialType = widget.initialType;
     if (initialType != null) {
-      _type = initialType;
+      _type =
+          initialType == RegisterMovementType.receivable &&
+              !_canUseFeature(AppFeature.receivables)
+          ? RegisterMovementType.income
+          : initialType;
     }
   }
 
@@ -77,6 +81,12 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
   }
 
   void _onChangeMovementType(RegisterMovementType next) {
+    if (next == RegisterMovementType.receivable &&
+        !_canUseFeature(AppFeature.receivables)) {
+      _showPlusUnlockSheet(context, AppFeature.receivables);
+      return;
+    }
+
     setState(() {
       _type = next;
       _customPaymentPlan = null;
@@ -420,6 +430,7 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
                             child: _pill(
                               context: context,
                               label: text.receivable,
+                              isPlus: true,
                               selected:
                                   _type == RegisterMovementType.receivable,
                               onTap: () => _onChangeMovementType(
@@ -971,6 +982,7 @@ Widget _pill({
   required String label,
   required bool selected,
   required VoidCallback onTap,
+  bool isPlus = false,
 }) {
   final selectedBackground = CdbColors.isDark(context)
       ? CdbColors.brand
@@ -1004,14 +1016,26 @@ Widget _pill({
             : null,
       ),
       child: Center(
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-            color: selected ? selectedText : unselectedText,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                  color: selected ? selectedText : unselectedText,
+                ),
+              ),
+              if (isPlus) _plusBadge(context, compact: true),
+            ],
           ),
         ),
       ),

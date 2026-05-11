@@ -92,6 +92,33 @@ class AppText {
   String get statements => english ? 'Statements' : 'Estados de cuenta';
   String get exportPdfExcel =>
       english ? 'Export PDF or Excel' : 'Exportar PDF o Excel';
+  String get backupAndTransfer =>
+      english ? 'Backup and transfer' : 'Respaldo y transferencia';
+  String get unlockPlus => english ? 'Unlock PLUS' : 'Desbloquear PLUS';
+  String get plusIncludes => english ? 'PLUS includes' : 'PLUS incluye';
+  String get plusOneTimeDescription => english
+      ? 'PLUS is planned as a one-time Google Play purchase. For now this is a local demo of the locked experience.'
+      : 'PLUS se planea como pago único mediante Google Play. Por ahora esta es una demo local de la experiencia bloqueada.';
+  String get plusGooglePlayComingSoon => english
+      ? 'Google Play purchase coming soon'
+      : 'Compra en Google Play próximamente';
+  String plusRequiredFor(String feature) =>
+      english ? '$feature is part of PLUS.' : '$feature forma parte de PLUS.';
+  String get plusBenefitAgenda => english
+      ? 'Agenda: calendar, events, notes and checklists.'
+      : 'Agenda: calendario, eventos, notas y listas.';
+  String get plusBenefitSavings => english
+      ? 'Savings: goals and progress tracking.'
+      : 'Ahorros: metas y seguimiento de progreso.';
+  String get plusBenefitReceivables => english
+      ? 'Receivables: accounts and pending collections.'
+      : 'Cuentas por cobrar: cuentas y cobros pendientes.';
+  String get plusBenefitStatements => english
+      ? 'Statements: reports and PDF or Excel exports.'
+      : 'Estados de cuenta: reportes y exportación PDF o Excel.';
+  String get plusBenefitBackup => english
+      ? 'Backup: protected export and restore.'
+      : 'Respaldo: exportación y restauración protegida.';
   String get news => english ? 'News' : 'Noticias';
   String get comingSoon => english ? 'Coming soon' : 'Próximamente';
   String get today => english ? 'Today' : 'Hoy';
