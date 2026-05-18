@@ -1174,6 +1174,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   late final TextEditingController _nameCtrl;
   late String _language;
   late String _themeMode;
+  late String _currencyCode;
   final List<String> _themeModes = const [
     ProfileSettings.themeSystem,
     ProfileSettings.themeLight,
@@ -1188,6 +1189,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final profile = context.read<AppStore>().profile;
     _nameCtrl = TextEditingController(text: profile.name);
     _themeMode = ProfileSettings.normalizeThemeMode(profile.themeMode);
+    _currencyCode = ProfileSettings.normalizeCurrencyCode(profile.currencyCode);
     _language = profile.language == 'Espa?ol' ? 'Español' : profile.language;
     if (!_languages.contains(_language)) {
       _language = 'Español';
@@ -1209,6 +1211,10 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       default:
         return isEnglish ? 'System' : 'Sistema';
     }
+  }
+
+  String _currencyLabel(String value, bool isEnglish) {
+    return CdbCurrencies.byCode(value).label(isEnglish);
   }
 
   Future<void> _confirmAndClear({
@@ -1417,6 +1423,33 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                       if (v != null) setState(() => _themeMode = v);
                     },
                   ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    initialValue: _currencyCode,
+                    decoration: _sheetDecoration(
+                      isEnglish ? 'Currency' : 'Moneda',
+                    ),
+                    items: CdbCurrencies.supported
+                        .map(
+                          (currency) => DropdownMenuItem<String>(
+                            value: currency.code,
+                            child: Text(
+                              _currencyLabel(currency.code, isEnglish),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) {
+                        setState(() {
+                          _currencyCode = ProfileSettings.normalizeCurrencyCode(
+                            v,
+                          );
+                        });
+                      }
+                    },
+                  ),
                   const SizedBox(height: 14),
                   _ActionBtn(
                     color: accent,
@@ -1439,6 +1472,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                         name: name,
                         language: _language,
                         themeMode: _themeMode,
+                        currencyCode: _currencyCode,
                       );
 
                       Navigator.pop(context);
@@ -1446,8 +1480,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                       _showCdbNotice(
                         context,
                         isEnglish
-                            ? 'Profile updated: $name - $_language'
-                            : 'Perfil actualizado: $name - $_language',
+                            ? 'Profile updated: $name - $_language - $_currencyCode'
+                            : 'Perfil actualizado: $name - $_language - $_currencyCode',
                         type: AppNoticeType.success,
                       );
                     },
@@ -1589,8 +1623,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                     onTap: () => _confirmAndClear(
                       title: isEnglish ? 'Delete everything?' : 'Borrar todo?',
                       message: isEnglish
-                          ? 'This action cannot be undone. Your profile name and language will stay.'
-                          : 'Esta accion no se puede deshacer. Se conserva el nombre y el idioma del perfil.',
+                          ? 'This action cannot be undone. Your profile name, language and currency will stay.'
+                          : 'Esta accion no se puede deshacer. Se conserva el nombre, idioma y moneda del perfil.',
                       successMessage: isEnglish
                           ? 'All data deleted.'
                           : 'Todos los datos fueron borrados.',

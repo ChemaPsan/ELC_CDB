@@ -8,6 +8,7 @@ import '../models/profile_settings.dart';
 import '../models/savings_plan_record.dart';
 import '../models/statement_report.dart';
 import '../services/reminder_notification_service.dart';
+import '../utils/money_format.dart';
 
 class PeriodExpenseItem {
   final String id;
@@ -60,6 +61,7 @@ class AppStore extends ChangeNotifier {
     name: ProfileSettings.defaultName,
     language: ProfileSettings.spanish,
     themeMode: ProfileSettings.themeSystem,
+    currencyCode: CdbCurrencies.defaultCode,
   );
 
   bool get isInitialized => _isInitialized;
@@ -75,6 +77,11 @@ class AppStore extends ChangeNotifier {
   List<CalendarChecklistRecord> get calendarChecklists =>
       List.unmodifiable(_calendarChecklists);
   ProfileSettings get profile => _profile;
+
+  void _setProfile(ProfileSettings profile) {
+    _profile = profile;
+    CdbCurrencies.setCurrent(profile.currencyCode);
+  }
 
   String _id() => DateTime.now().microsecondsSinceEpoch.toString();
 
@@ -199,7 +206,7 @@ class AppStore extends ChangeNotifier {
     _calendarChecklists
       ..clear()
       ..addAll(state.calendarChecklists);
-    _profile = state.profile;
+    _setProfile(state.profile);
 
     _isInitialized = true;
     notifyListeners();
@@ -258,7 +265,7 @@ class AppStore extends ChangeNotifier {
     _calendarChecklists
       ..clear()
       ..addAll(state.calendarChecklists);
-    _profile = state.profile;
+    _setProfile(state.profile);
 
     notifyListeners();
     await _persist();
@@ -715,11 +722,15 @@ class AppStore extends ChangeNotifier {
     required String name,
     required String language,
     required String themeMode,
+    required String currencyCode,
   }) async {
-    _profile = ProfileSettings(
-      name: name,
-      language: ProfileSettings.normalizeLanguage(language),
-      themeMode: ProfileSettings.normalizeThemeMode(themeMode),
+    _setProfile(
+      ProfileSettings(
+        name: name,
+        language: ProfileSettings.normalizeLanguage(language),
+        themeMode: ProfileSettings.normalizeThemeMode(themeMode),
+        currencyCode: ProfileSettings.normalizeCurrencyCode(currencyCode),
+      ),
     );
     notifyListeners();
     await _persist();

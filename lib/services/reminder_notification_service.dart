@@ -47,6 +47,8 @@ class LocalReminderNotificationService implements ReminderNotificationService {
     required List<CalendarEventRecord> calendarEvents,
     required bool isEnglish,
   }) async {
+    if (kIsWeb) return;
+
     await _ensureInitialized();
     await _plugin.cancelAll();
 

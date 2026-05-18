@@ -7,6 +7,7 @@ import 'package:cuentas_de_bolsillo/models/savings_plan_record.dart';
 import 'package:cuentas_de_bolsillo/models/statement_report.dart';
 import 'package:cuentas_de_bolsillo/services/backup_transfer_service.dart';
 import 'package:cuentas_de_bolsillo/state/app_store.dart';
+import 'package:cuentas_de_bolsillo/utils/money_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeStorageService extends LocalStorageService {
@@ -480,6 +481,28 @@ void main() {
       expect(restored.movements, hasLength(1));
       expect(restored.movements.single.concept, 'Venta');
       expect(restored.profile.name, ProfileSettings.defaultName);
+    },
+  );
+
+  test(
+    'profile currency defaults to MXN and updates money formatting',
+    () async {
+      final storage = _FakeStorageService(_emptyState());
+      final store = AppStore(storage: storage);
+      await _waitForInit(store);
+
+      expect(store.profile.currencyCode, 'MXN');
+      expect(cdbFormatMoney(1250), r'$1,250.00 MXN');
+
+      await store.updateProfile(
+        name: 'Demo',
+        language: ProfileSettings.spanish,
+        themeMode: ProfileSettings.themeSystem,
+        currencyCode: 'USD',
+      );
+
+      expect(store.profile.currencyCode, 'USD');
+      expect(cdbFormatMoney(1250), r'$1,250.00 USD');
     },
   );
 

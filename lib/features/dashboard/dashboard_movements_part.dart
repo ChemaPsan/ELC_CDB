@@ -51,7 +51,7 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
     if (initialType != null) {
       _type =
           initialType == RegisterMovementType.receivable &&
-              !_canUseFeature(AppFeature.receivables)
+              !_canUseFeature(context, AppFeature.receivables, listen: false)
           ? RegisterMovementType.income
           : initialType;
     }
@@ -82,7 +82,7 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
 
   void _onChangeMovementType(RegisterMovementType next) {
     if (next == RegisterMovementType.receivable &&
-        !_canUseFeature(AppFeature.receivables)) {
+        !_canUseFeature(context, AppFeature.receivables, listen: false)) {
       _showPlusUnlockSheet(context, AppFeature.receivables);
       return;
     }
@@ -255,12 +255,9 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
     }
 
     final needsPerson =
-        _type == RegisterMovementType.income ||
-        (_type == RegisterMovementType.expense &&
-            _expenseType == ExpenseRegisterType.gastoContado) ||
-        (_type == RegisterMovementType.expense &&
-            _expenseType == ExpenseRegisterType.gastoCredito &&
-            (_selectedPayableId == null || _selectedPayableId!.isEmpty));
+        _type == RegisterMovementType.expense &&
+        _expenseType == ExpenseRegisterType.gastoCredito &&
+        (_selectedPayableId == null || _selectedPayableId!.isEmpty);
 
     if (needsPerson && person.isEmpty) {
       _showCdbNotice(context, text.enterField(_whoLabel(text)));
@@ -268,11 +265,12 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
     }
 
     if (_type == RegisterMovementType.income) {
+      final effectivePerson = person.isEmpty ? concept : person;
       await store.registerIncome(
         isDaily: _incomeType == IncomeRegisterType.ingresosDia,
         amount: amount,
         concept: concept,
-        person: person,
+        person: effectivePerson,
         date: _date,
       );
 
@@ -321,11 +319,12 @@ class _AddMovementSheetState extends State<_AddMovementSheet> {
         return;
       }
 
+      final effectivePerson = person.isEmpty ? concept : person;
       await store.registerExpense(
         isCash: true,
         amount: amount,
         concept: concept,
-        person: person,
+        person: effectivePerson,
         date: _date,
       );
 

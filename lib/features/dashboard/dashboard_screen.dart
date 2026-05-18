@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../state/app_store.dart';
 import '../../models/debt_record.dart';
@@ -53,7 +54,16 @@ void _showCdbNotice(
   AppNotice.show(context, message, type: type);
 }
 
-bool _canUseFeature(AppFeature feature) => EntitlementService.canUse(feature);
+bool _canUseFeature(
+  BuildContext context,
+  AppFeature feature, {
+  bool listen = true,
+}) {
+  final entitlement = listen
+      ? context.watch<EntitlementService>()
+      : context.read<EntitlementService>();
+  return entitlement.canUse(feature);
+}
 
 void _showPlusUnlockSheet(BuildContext context, AppFeature feature) {
   showModalBottomSheet(
@@ -69,7 +79,7 @@ void _guardPlusFeature(
   AppFeature feature,
   VoidCallback onAllowed,
 ) {
-  if (_canUseFeature(feature)) {
+  if (_canUseFeature(context, feature, listen: false)) {
     onAllowed();
     return;
   }
@@ -78,6 +88,10 @@ void _guardPlusFeature(
 }
 
 Widget _plusBadge(BuildContext context, {bool compact = false}) {
+  if (context.watch<EntitlementService>().isPlusUnlocked) {
+    return const SizedBox.shrink();
+  }
+
   return Container(
     padding: EdgeInsets.symmetric(
       horizontal: compact ? 5 : 7,
@@ -132,6 +146,7 @@ class _PlusUnlockSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = AppText.of(context);
+    final entitlement = context.watch<EntitlementService>();
     final benefits = [
       (AppFeature.agenda, text.plusBenefitAgenda),
       (AppFeature.savings, text.plusBenefitSavings),
@@ -237,6 +252,38 @@ class _PlusUnlockSheet extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (entitlement.isPlusUnlocked) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: CdbColors.income.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: CdbColors.income.withValues(alpha: 0.34),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.check_circle,
+                            color: CdbColors.income,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              text.plusUnlockedMessage,
+                              style: TextStyle(
+                                color: CdbColors.textStrongOf(context),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   Text(
                     text.plusIncludes,
@@ -281,12 +328,98 @@ class _PlusUnlockSheet extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+                  if (entitlement.lastError != null &&
+                      !entitlement.isPlusUnlocked) ...[
+                    Text(
+                      entitlement.lastError!,
+                      style: const TextStyle(
+                        color: CdbColors.expense,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: null,
-                      icon: const Icon(Icons.lock_clock),
-                      label: Text(text.plusGooglePlayComingSoon),
+                      onPressed:
+                          entitlement.isLoading ||
+                              entitlement.isPurchasing ||
+                              entitlement.isPlusUnlocked ||
+                              !entitlement.isStoreAvailable
+                          ? null
+                          : () async {
+                              final started = await context
+                                  .read<EntitlementService>()
+                                  .purchasePlus();
+                              if (!context.mounted) return;
+                              final error = context
+                                  .read<EntitlementService>()
+                                  .lastError;
+                              if (!started && error != null) {
+                                _showCdbNotice(
+                                  context,
+                                  error,
+                                  type: AppNoticeType.error,
+                                );
+                              }
+                            },
+                      icon: entitlement.isPurchasing || entitlement.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: CdbColors.white,
+                              ),
+                            )
+                          : const Icon(Icons.lock_open),
+                      label: Text(
+                        entitlement.isPlusUnlocked
+                            ? text.plusUnlocked
+                            : entitlement.isStoreAvailable
+                            ? (entitlement.plusPrice == null
+                                  ? text.buyPlus
+                                  : text.buyPlusWithPrice(
+                                      entitlement.plusPrice!,
+                                    ))
+                            : text.plusGooglePlayUnavailable,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: TextButton.icon(
+                      onPressed:
+                          entitlement.isLoading ||
+                              entitlement.isPurchasing ||
+                              entitlement.isPlusUnlocked
+                          ? null
+                          : () async {
+                              await context
+                                  .read<EntitlementService>()
+                                  .restorePurchases();
+                              if (!context.mounted) return;
+                              final service = context
+                                  .read<EntitlementService>();
+                              if (service.isPlusUnlocked) {
+                                _showCdbNotice(
+                                  context,
+                                  text.plusUnlockedMessage,
+                                  type: AppNoticeType.success,
+                                );
+                                Navigator.pop(context);
+                              } else if (service.lastError != null) {
+                                _showCdbNotice(
+                                  context,
+                                  service.lastError!,
+                                  type: AppNoticeType.error,
+                                );
+                              }
+                            },
+                      icon: const Icon(Icons.restore),
+                      label: Text(text.restorePurchase),
                     ),
                   ),
                 ],
@@ -421,6 +554,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  static const _quickGuideSeenKey = 'cdb_quick_guide_seen_v1';
+
   _DashboardDateView _dateView = _DashboardDateView.today;
   DateTime _selectedDay = DateTime(
     DateTime.now().year,
@@ -432,6 +567,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
     DateTime.now().month,
     1,
   );
+  bool _showQuickGuide = false;
+  int _quickGuideStep = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadQuickGuideState();
+  }
+
+  Future<void> _loadQuickGuideState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenGuide = prefs.getBool(_quickGuideSeenKey) ?? false;
+    if (!mounted || hasSeenGuide) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      setState(() => _showQuickGuide = true);
+    });
+  }
+
+  Future<void> _finishQuickGuide() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_quickGuideSeenKey, true);
+    if (!mounted) return;
+    setState(() => _showQuickGuide = false);
+  }
+
+  void _advanceQuickGuide(TabController tabController) {
+    final next = _quickGuideStep + 1;
+    if (next >= _QuickGuideOverlay.stepCount) {
+      _finishQuickGuide();
+      return;
+    }
+
+    setState(() => _quickGuideStep = next);
+
+    if (next == 4) {
+      tabController.animateTo(3);
+    } else if (tabController.index == 3) {
+      tabController.animateTo(0);
+    }
+  }
 
   void _openAddMovementSheet(BuildContext context) {
     showModalBottomSheet(
@@ -748,7 +925,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ),
                   Text(
-                    profile.language,
+                    '${profile.language} · ${profile.currencyCode}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -782,188 +959,581 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
       child: DefaultTabController(
         length: 4,
-        child: Scaffold(
-          backgroundColor: Colors.transparent,
-          floatingActionButton: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => _openAddMovementSheet(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 14,
-                ),
-                decoration: BoxDecoration(
-                  color: CdbColors.brand,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: CdbColors.brand.withValues(alpha: 0.20),
-                      blurRadius: 18,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.add, color: Colors.white),
-                    const SizedBox(width: 8),
-                    Text(
-                      text.register,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 16,
+        child: Builder(
+          builder: (context) {
+            final tabController = DefaultTabController.of(context);
+
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              floatingActionButton: AnimatedBuilder(
+                animation: tabController,
+                builder: (context, _) {
+                  if (tabController.index == 3) {
+                    return const SizedBox.shrink();
+                  }
+
+                  return Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _openAddMovementSheet(context),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: CdbColors.brand,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: CdbColors.brand.withValues(alpha: 0.20),
+                              blurRadius: 18,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.add, color: Colors.white),
+                            const SizedBox(width: 8),
+                            Text(
+                              text.register,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
-            ),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-          body: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.all(pagePadding),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: CdbColors.panelGradientOf(context),
-                  borderRadius: BorderRadius.circular(panelRadius),
-                  border: Border.all(color: CdbColors.lineOf(context)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: CdbColors.black.withValues(alpha: 0.08),
-                      blurRadius: isCompact ? 18 : 34,
-                      offset: Offset(0, isCompact ? 8 : 18),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(panelRadius),
-                  child: Padding(
-                    padding: EdgeInsets.all(panelPadding),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildHeader(context),
-                        const SizedBox(height: 18),
-                        Container(
-                          padding: EdgeInsets.all(isCompact ? 4 : 6),
-                          decoration: BoxDecoration(
-                            color: CdbColors.fieldOf(context),
-                            borderRadius: BorderRadius.circular(
-                              isCompact ? 14 : 16,
+              floatingActionButtonLocation:
+                  FloatingActionButtonLocation.endFloat,
+              body: Stack(
+                children: [
+                  SafeArea(
+                    child: Padding(
+                      padding: EdgeInsets.all(pagePadding),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: CdbColors.panelGradientOf(context),
+                          borderRadius: BorderRadius.circular(panelRadius),
+                          border: Border.all(color: CdbColors.lineOf(context)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: CdbColors.black.withValues(alpha: 0.08),
+                              blurRadius: isCompact ? 18 : 34,
+                              offset: Offset(0, isCompact ? 8 : 18),
                             ),
-                            border: Border.all(
-                              color: CdbColors.lineOf(context),
-                            ),
-                          ),
-                          child: TabBar(
-                            indicator: BoxDecoration(
-                              color: CdbColors.violetDark,
-                              borderRadius: BorderRadius.circular(12),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: CdbColors.brand.withValues(
-                                    alpha: 0.16,
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(panelRadius),
+                          child: Padding(
+                            padding: EdgeInsets.all(panelPadding),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildHeader(context),
+                                const SizedBox(height: 18),
+                                Container(
+                                  padding: EdgeInsets.all(isCompact ? 4 : 6),
+                                  decoration: BoxDecoration(
+                                    color: CdbColors.fieldOf(context),
+                                    borderRadius: BorderRadius.circular(
+                                      isCompact ? 14 : 16,
+                                    ),
+                                    border: Border.all(
+                                      color: CdbColors.lineOf(context),
+                                    ),
                                   ),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4),
+                                  child: TabBar(
+                                    indicator: BoxDecoration(
+                                      color: CdbColors.violetDark,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: CdbColors.brand.withValues(
+                                            alpha: 0.16,
+                                          ),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    indicatorSize: TabBarIndicatorSize.tab,
+                                    labelColor: CdbColors.white,
+                                    unselectedLabelColor:
+                                        CdbColors.brandIntense,
+                                    labelStyle: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 13,
+                                    ),
+                                    unselectedLabelStyle: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                    dividerColor: Colors.transparent,
+                                    tabs: [
+                                      Tab(
+                                        child: Text(
+                                          text.summary,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Tab(
+                                        child: Text(
+                                          text.income,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Tab(
+                                        child: Text(
+                                          text.expenses,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      Tab(
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Flexible(
+                                              child: Text(
+                                                text.agenda,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            _plusBadge(context, compact: true),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                Expanded(
+                                  child: TabBarView(
+                                    children: [
+                                      _ResumenTab(
+                                        selectedMonth: _selectedMonth,
+                                      ),
+                                      _IngresosTab(
+                                        dateView: _dateView,
+                                        selectedDay: _activeDay,
+                                        selectedMonth: _selectedMonth,
+                                      ),
+                                      _GastosTab(
+                                        dateView: _dateView,
+                                        selectedDay: _activeDay,
+                                        selectedMonth: _selectedMonth,
+                                      ),
+                                      _canUseFeature(context, AppFeature.agenda)
+                                          ? _AgendaTab(
+                                              onFinancialDaySelected:
+                                                  _selectAgendaFinancialDay,
+                                            )
+                                          : const _PlusLockedPane(
+                                              feature: AppFeature.agenda,
+                                            ),
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            labelColor: CdbColors.white,
-                            unselectedLabelColor: CdbColors.brandIntense,
-                            labelStyle: const TextStyle(
-                              fontWeight: FontWeight.w900,
-                              fontSize: 13,
-                            ),
-                            unselectedLabelStyle: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                            dividerColor: Colors.transparent,
-                            tabs: [
-                              Tab(
-                                child: Text(
-                                  text.summary,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Tab(
-                                child: Text(
-                                  text.income,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Tab(
-                                child: Text(
-                                  text.expenses,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              Tab(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        text.agenda,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    _plusBadge(context, compact: true),
-                                  ],
-                                ),
-                              ),
-                            ],
                           ),
                         ),
-                        const SizedBox(height: 18),
-                        Expanded(
-                          child: TabBarView(
-                            children: [
-                              _ResumenTab(selectedMonth: _selectedMonth),
-                              _IngresosTab(
-                                dateView: _dateView,
-                                selectedDay: _activeDay,
-                                selectedMonth: _selectedMonth,
-                              ),
-                              _GastosTab(
-                                dateView: _dateView,
-                                selectedDay: _activeDay,
-                                selectedMonth: _selectedMonth,
-                              ),
-                              _canUseFeature(AppFeature.agenda)
-                                  ? _AgendaTab(
-                                      onFinancialDaySelected:
-                                          _selectAgendaFinancialDay,
-                                    )
-                                  : const _PlusLockedPane(
-                                      feature: AppFeature.agenda,
-                                    ),
-                            ],
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
+                  ),
+                  if (_showQuickGuide)
+                    _QuickGuideOverlay(
+                      step: _quickGuideStep,
+                      onSkip: _finishQuickGuide,
+                      onNext: () => _advanceQuickGuide(tabController),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickGuideOverlay extends StatelessWidget {
+  static const stepCount = 5;
+
+  final int step;
+  final VoidCallback onSkip;
+  final VoidCallback onNext;
+
+  const _QuickGuideOverlay({
+    required this.step,
+    required this.onSkip,
+    required this.onNext,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isEnglish = AppText.of(context).english;
+    final data = _QuickGuideStepData.forStep(step, isEnglish);
+    final size = MediaQuery.sizeOf(context);
+    final isCompact = size.width < 430;
+    final bubbleWidth = isCompact ? size.width - 32 : 360.0;
+    final marker = _markerRect(size, data.markerSlot, isCompact);
+    final bubbleLeft = _bubbleLeft(size.width, bubbleWidth, data.alignment);
+    final bubbleTop = _bubbleTop(
+      size.height,
+      marker,
+      data.placement,
+      isCompact,
+    );
+    final isLast = step == stepCount - 1;
+
+    return Positioned.fill(
+      child: Material(
+        color: Colors.transparent,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Container(color: CdbColors.black.withValues(alpha: 0.14)),
+            ),
+            Positioned.fromRect(
+              rect: marker,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: CdbColors.accentPink.withValues(alpha: 0.07),
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: CdbColors.accentPink.withValues(alpha: 0.18),
+                        blurRadius: 44,
+                        spreadRadius: 14,
+                      ),
+                      BoxShadow(
+                        color: CdbColors.white.withValues(alpha: 0.12),
+                        blurRadius: 20,
+                        spreadRadius: -6,
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-          ),
+            Positioned.fromRect(
+              rect: marker.deflate(isCompact ? 8 : 10),
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: CdbColors.white.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: bubbleLeft,
+              top: bubbleTop,
+              width: bubbleWidth,
+              child: _QuickGuideBubble(
+                icon: data.icon,
+                title: data.title,
+                message: data.message,
+                step: step,
+                totalSteps: stepCount,
+                nextLabel: isLast
+                    ? (isEnglish ? 'Done' : 'Listo')
+                    : (isEnglish ? 'Next' : 'Siguiente'),
+                skipLabel: isEnglish ? 'Skip' : 'Saltar',
+                onNext: onNext,
+                onSkip: onSkip,
+              ),
+            ),
+          ],
         ),
       ),
     );
+  }
+
+  double _bubbleLeft(double width, double bubbleWidth, _GuideAlignment align) {
+    const margin = 16.0;
+    return switch (align) {
+      _GuideAlignment.left => margin,
+      _GuideAlignment.right => width - bubbleWidth - margin,
+      _GuideAlignment.center => (width - bubbleWidth) / 2,
+    };
+  }
+
+  double _bubbleTop(
+    double height,
+    Rect marker,
+    _GuideBubblePlacement placement,
+    bool isCompact,
+  ) {
+    final bubbleHeight = isCompact ? 178.0 : 166.0;
+    const margin = 16.0;
+    const gap = 14.0;
+
+    double placeAbove() => marker.top - bubbleHeight - gap;
+    double placeBelow() => marker.bottom + gap;
+
+    final preferred = switch (placement) {
+      _GuideBubblePlacement.above => placeAbove(),
+      _GuideBubblePlacement.below => placeBelow(),
+    };
+
+    final fallback = switch (placement) {
+      _GuideBubblePlacement.above => placeBelow(),
+      _GuideBubblePlacement.below => placeAbove(),
+    };
+
+    final top =
+        preferred >= margin && preferred + bubbleHeight <= height - margin
+        ? preferred
+        : fallback;
+    return top.clamp(margin, height - bubbleHeight - margin);
+  }
+
+  Rect _markerRect(Size size, _GuideMarkerSlot slot, bool isCompact) {
+    final width = size.width;
+    final height = size.height;
+    return switch (slot) {
+      _GuideMarkerSlot.profile => Rect.fromLTWH(
+        18,
+        isCompact ? 44 : 48,
+        isCompact ? width * 0.50 : width * 0.40,
+        54,
+      ),
+      _GuideMarkerSlot.register => Rect.fromLTWH(
+        width - (isCompact ? 150 : 164),
+        height - 98,
+        isCompact ? 130 : 144,
+        56,
+      ),
+      _GuideMarkerSlot.summary => Rect.fromLTWH(
+        32,
+        isCompact ? 220 : 232,
+        width - 64,
+        isCompact ? 94 : 104,
+      ),
+      _GuideMarkerSlot.savings => Rect.fromLTWH(
+        36,
+        isCompact ? 322 : 344,
+        width - 72,
+        isCompact ? 82 : 92,
+      ),
+      _GuideMarkerSlot.agenda => Rect.fromLTWH(
+        width * 0.735,
+        isCompact ? 150 : 162,
+        width * 0.20,
+        46,
+      ),
+    };
+  }
+}
+
+class _QuickGuideBubble extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final int step;
+  final int totalSteps;
+  final String nextLabel;
+  final String skipLabel;
+  final VoidCallback onNext;
+  final VoidCallback onSkip;
+
+  const _QuickGuideBubble({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.step,
+    required this.totalSteps,
+    required this.nextLabel,
+    required this.skipLabel,
+    required this.onNext,
+    required this.onSkip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = CdbColors.isDark(context);
+    final background = isDark
+        ? CdbColors.darkPanel.withValues(alpha: 0.94)
+        : CdbColors.white.withValues(alpha: 0.94);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: CdbColors.accentPink.withValues(alpha: 0.32)),
+        boxShadow: [
+          BoxShadow(
+            color: CdbColors.black.withValues(alpha: isDark ? 0.38 : 0.18),
+            blurRadius: 32,
+            offset: const Offset(0, 18),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    gradient: CdbColors.brandGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: CdbColors.white, size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: CdbColors.textStrongOf(context),
+                      fontWeight: FontWeight.w900,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${step + 1}/$totalSteps',
+                  style: TextStyle(
+                    color: CdbColors.textMutedOf(context),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              style: TextStyle(
+                color: CdbColors.textMutedOf(context),
+                fontWeight: FontWeight.w700,
+                height: 1.28,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                TextButton(onPressed: onSkip, child: Text(skipLabel)),
+                const Spacer(),
+                FilledButton.icon(
+                  onPressed: onNext,
+                  icon: const Icon(Icons.arrow_forward, size: 18),
+                  label: Text(nextLabel),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+enum _GuideAlignment { left, center, right }
+
+enum _GuideBubblePlacement { above, below }
+
+enum _GuideMarkerSlot { profile, register, summary, savings, agenda }
+
+class _QuickGuideStepData {
+  final IconData icon;
+  final String title;
+  final String message;
+  final _GuideAlignment alignment;
+  final _GuideBubblePlacement placement;
+  final _GuideMarkerSlot markerSlot;
+
+  const _QuickGuideStepData({
+    required this.icon,
+    required this.title,
+    required this.message,
+    required this.alignment,
+    required this.placement,
+    required this.markerSlot,
+  });
+
+  static _QuickGuideStepData forStep(int step, bool isEnglish) {
+    return switch (step) {
+      0 => _QuickGuideStepData(
+        icon: Icons.person,
+        title: isEnglish ? 'Your profile' : 'Tu perfil',
+        message: isEnglish
+            ? 'Here you keep your name, language, appearance and currency ready for the whole app.'
+            : 'Aqui dejas listo tu nombre, idioma, apariencia y moneda para toda la app.',
+        alignment: _GuideAlignment.left,
+        placement: _GuideBubblePlacement.below,
+        markerSlot: _GuideMarkerSlot.profile,
+      ),
+      1 => _QuickGuideStepData(
+        icon: Icons.add_circle,
+        title: isEnglish ? 'Register money movements' : 'Registra movimientos',
+        message: isEnglish
+            ? 'Register income, expenses, credit expenses and receivable accounts from here.'
+            : 'Registra ingresos, gastos, gastos a credito y cuentas por cobrar desde aqui.',
+        alignment: _GuideAlignment.right,
+        placement: _GuideBubblePlacement.above,
+        markerSlot: _GuideMarkerSlot.register,
+      ),
+      2 => _QuickGuideStepData(
+        icon: Icons.receipt_long,
+        title: isEnglish ? 'Statements and summary' : 'Resumen y estados',
+        message: isEnglish
+            ? 'The summary gathers pending balances, profit and statement tools so you can review the month quickly.'
+            : 'El resumen reune saldos pendientes, utilidad y estados de cuenta para revisar el mes rapido.',
+        alignment: _GuideAlignment.center,
+        placement: _GuideBubblePlacement.below,
+        markerSlot: _GuideMarkerSlot.summary,
+      ),
+      3 => _QuickGuideStepData(
+        icon: Icons.savings,
+        title: isEnglish ? 'Savings goals' : 'Metas de ahorro',
+        message: isEnglish
+            ? 'From savings you can create goals, add contributions and follow progress without mixing it with expenses.'
+            : 'Desde ahorros puedes crear metas, registrar aportaciones y seguir el avance sin mezclarlo con gastos.',
+        alignment: _GuideAlignment.center,
+        placement: _GuideBubblePlacement.above,
+        markerSlot: _GuideMarkerSlot.savings,
+      ),
+      _ => _QuickGuideStepData(
+        icon: Icons.calendar_today,
+        title: isEnglish ? 'Agenda and shortcuts' : 'Agenda y atajos',
+        message: isEnglish
+            ? 'Agenda organizes dates, notes, tasks and quick financial shortcuts for the selected day.'
+            : 'Agenda organiza fechas, notas, tareas y atajos financieros para el dia seleccionado.',
+        alignment: _GuideAlignment.right,
+        placement: _GuideBubblePlacement.below,
+        markerSlot: _GuideMarkerSlot.agenda,
+      ),
+    };
   }
 }
 
@@ -998,8 +1568,8 @@ class _ResumenTab extends StatelessWidget {
     final text = AppText.of(context);
     final monthlyProfit = store.estimatedProfitForMonth(selectedMonth);
     final historicalProfit = store.estimatedProfit;
-    final canUseReceivables = _canUseFeature(AppFeature.receivables);
-    final canUseSavings = _canUseFeature(AppFeature.savings);
+    final canUseReceivables = _canUseFeature(context, AppFeature.receivables);
+    final canUseSavings = _canUseFeature(context, AppFeature.savings);
     return ListView(
       children: [
         ResumenActionCard(

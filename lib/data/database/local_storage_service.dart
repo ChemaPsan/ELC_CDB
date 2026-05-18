@@ -97,6 +97,7 @@ class PersistedAppState {
               name: ProfileSettings.defaultName,
               language: ProfileSettings.spanish,
               themeMode: ProfileSettings.themeSystem,
+              currencyCode: ProfileSettings.normalizeCurrencyCode(null),
             )
           : ProfileSettings.fromJson(profileJson),
     );
@@ -145,6 +146,7 @@ class LocalStorageService {
             name: ProfileSettings.defaultName,
             language: ProfileSettings.spanish,
             themeMode: ProfileSettings.themeSystem,
+            currencyCode: ProfileSettings.normalizeCurrencyCode(null),
           )
         : ProfileSettings.fromJson(
             Map<String, dynamic>.from(jsonDecode(profileRaw) as Map),

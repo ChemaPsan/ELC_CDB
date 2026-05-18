@@ -97,11 +97,20 @@ class AppText {
   String get unlockPlus => english ? 'Unlock PLUS' : 'Desbloquear PLUS';
   String get plusIncludes => english ? 'PLUS includes' : 'PLUS incluye';
   String get plusOneTimeDescription => english
-      ? 'PLUS is planned as a one-time Google Play purchase. For now this is a local demo of the locked experience.'
-      : 'PLUS se planea como pago único mediante Google Play. Por ahora esta es una demo local de la experiencia bloqueada.';
-  String get plusGooglePlayComingSoon => english
-      ? 'Google Play purchase coming soon'
-      : 'Compra en Google Play próximamente';
+      ? 'PLUS unlocks all premium features with a one-time Google Play purchase.'
+      : 'PLUS desbloquea todas las funciones premium con un pago único en Google Play.';
+  String get plusGooglePlayUnavailable => english
+      ? 'Google Play purchase unavailable'
+      : 'Compra de Google Play no disponible';
+  String get buyPlus => english ? 'Buy PLUS' : 'Comprar PLUS';
+  String buyPlusWithPrice(String price) =>
+      english ? 'Buy PLUS · $price' : 'Comprar PLUS · $price';
+  String get restorePurchase =>
+      english ? 'Restore purchase' : 'Restaurar compra';
+  String get plusUnlocked => english ? 'PLUS unlocked' : 'PLUS desbloqueado';
+  String get plusUnlockedMessage => english
+      ? 'All PLUS features are now available.'
+      : 'Todas las funciones PLUS ya estan disponibles.';
   String plusRequiredFor(String feature) =>
       english ? '$feature is part of PLUS.' : '$feature forma parte de PLUS.';
   String get plusBenefitAgenda => english

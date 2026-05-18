@@ -4,14 +4,20 @@ import 'package:provider/provider.dart';
 import 'features/auth/app_lock_gate.dart';
 import 'features/dashboard/dashboard_screen.dart';
 import 'models/profile_settings.dart';
+import 'services/entitlement_service.dart';
 import 'state/app_store.dart';
 import 'utils/app_colors.dart';
 import 'utils/app_notice.dart';
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppStore(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AppStore()),
+        ChangeNotifierProvider(
+          create: (_) => EntitlementService()..initialize(),
+        ),
+      ],
       child: const CuentasDeBolsilloApp(),
     ),
   );

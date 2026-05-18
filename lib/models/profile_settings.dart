@@ -1,3 +1,5 @@
+import '../utils/money_format.dart';
+
 class ProfileSettings {
   static const defaultName = 'Usuario';
   static const spanish = 'Español';
@@ -10,13 +12,16 @@ class ProfileSettings {
   String name;
   String language;
   String themeMode;
+  String currencyCode;
 
   ProfileSettings({
     required this.name,
     required String? language,
     String? themeMode,
+    String? currencyCode,
   }) : language = normalizeLanguage(language),
-       themeMode = normalizeThemeMode(themeMode);
+       themeMode = normalizeThemeMode(themeMode),
+       currencyCode = normalizeCurrencyCode(currencyCode);
 
   static String normalizeLanguage(String? value) {
     final raw = (value ?? spanish).trim();
@@ -37,12 +42,17 @@ class ProfileSettings {
     return themeSystem;
   }
 
+  static String normalizeCurrencyCode(String? value) {
+    return CdbCurrencies.normalizeCode(value);
+  }
+
   bool get isEnglish => language == english;
 
   Map<String, dynamic> toJson() => {
     'name': name,
     'language': language,
     'themeMode': themeMode,
+    'currencyCode': currencyCode,
   };
 
   factory ProfileSettings.fromJson(Map<String, dynamic> json) {
@@ -50,6 +60,7 @@ class ProfileSettings {
       name: json['name'] as String? ?? defaultName,
       language: json['language'] as String?,
       themeMode: json['themeMode'] as String?,
+      currencyCode: json['currencyCode'] as String?,
     );
   }
 }
