@@ -287,6 +287,50 @@ void main() {
     expect(store.totalPayablePending, 800);
   });
 
+  test('agenda exposes receivable and payable due items by due date', () async {
+    final storage = _FakeStorageService(_emptyState());
+    final store = AppStore(storage: storage);
+    await _waitForInit(store);
+
+    final createdDate = DateTime(2026, 4, 10);
+    final dueDate = DateTime(2026, 5, 10);
+
+    await store.createReceivable(
+      amount: 900,
+      concept: 'Factura mayo',
+      debtor: 'Cliente A',
+      date: createdDate,
+      nextDueDate: dueDate,
+      installments: 3,
+    );
+    await store.createPayable(
+      amount: 1200,
+      concept: 'Equipo',
+      creditor: 'Proveedor B',
+      date: createdDate,
+      nextDueDate: dueDate,
+      installments: 3,
+    );
+
+    expect(store.receivableDueItemsForDay(createdDate), isEmpty);
+    expect(store.payableDueItemsForDay(createdDate), isEmpty);
+    expect(store.hasReceivableDueForDay(createdDate), isFalse);
+    expect(store.hasPayableDueForDay(createdDate), isFalse);
+
+    final receivableDue = store.receivableDueItemsForDay(dueDate);
+    final payableDue = store.payableDueItemsForDay(dueDate);
+
+    expect(receivableDue, hasLength(1));
+    expect(receivableDue.single.amount, 300);
+    expect(receivableDue.single.person, 'Cliente A');
+    expect(payableDue, hasLength(1));
+    expect(payableDue.single.amount, 400);
+    expect(payableDue.single.person, 'Proveedor B');
+    expect(store.hasReceivableDueForDay(dueDate), isTrue);
+    expect(store.hasPayableDueForDay(dueDate), isTrue);
+    expect(store.hasCalendarActivity(dueDate), isTrue);
+  });
+
   test(
     'monthly estimated profit matches monthly income minus expenses',
     () async {
@@ -518,5 +562,58 @@ void main() {
       () => service.restoreBackupBytes(bytes: bytes, password: '9999'),
       throwsA(isA<BackupTransferException>()),
     );
+  });
+
+  test('sales route cash to income and credit to receivables', () async {
+    final storage = _FakeStorageService(_emptyState());
+    final store = AppStore(storage: storage);
+    await _waitForInit(store);
+
+    final cashDate = DateTime(2026, 6, 8);
+    final creditDate = DateTime(2026, 6, 9);
+
+    await store.registerSale(
+      isCredit: false,
+      amount: 800,
+      concept: 'Venta mostrador',
+      customer: '',
+      date: cashDate,
+    );
+
+    await store.registerSale(
+      isCredit: true,
+      amount: 1200,
+      concept: 'Venta a credito',
+      customer: 'Cliente demo',
+      date: creditDate,
+      nextDueDate: creditDate.add(const Duration(days: 15)),
+      installments: 2,
+    );
+
+    expect(
+      store.movements.where((m) => m.type == MovementType.saleCash),
+      hasLength(1),
+    );
+    expect(
+      store.movements.where((m) => m.type == MovementType.saleCredit),
+      hasLength(1),
+    );
+    expect(store.receivables.single.person, 'Cliente demo');
+    expect(store.totalIncomeForMonth(DateTime(2026, 6, 1)), 800);
+    expect(store.totalSalesForMonth(DateTime(2026, 6, 1)), 2000);
+
+    final summary = store.statementSummary(
+      DateTime(2026, 6, 1),
+      DateTime(2026, 6, 30),
+    );
+    final saleItems = store
+        .statementItems(DateTime(2026, 6, 1), DateTime(2026, 6, 30))
+        .where((item) => item.isSale)
+        .toList();
+
+    expect(summary.cashSales, 800);
+    expect(summary.creditSales, 1200);
+    expect(summary.totalSales, 2000);
+    expect(saleItems, hasLength(2));
   });
 }

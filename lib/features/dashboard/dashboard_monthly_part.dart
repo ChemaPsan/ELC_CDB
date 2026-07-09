@@ -59,11 +59,13 @@ class MonthlyIncomeScreen extends StatelessWidget {
   }
 
   IconData _entryIcon(MovementType type) {
+    if (type == MovementType.saleCash) return Icons.point_of_sale;
     if (type == MovementType.incomeDaily) return Icons.storefront;
     return Icons.payments;
   }
 
   String _entryTag(MovementType type, AppText text) {
+    if (type == MovementType.saleCash) return text.cashSale;
     if (type == MovementType.incomeDaily) return text.income;
     return text.otherIncome;
   }
@@ -199,6 +201,7 @@ class MonthlyIncomeScreen extends StatelessWidget {
                         itemBuilder: (context, i) {
                           final it = entries[i];
                           final isEditable =
+                              it.type == MovementType.saleCash ||
                               it.type == MovementType.incomeDaily ||
                               it.type == MovementType.incomeOther;
 

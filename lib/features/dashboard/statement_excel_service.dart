@@ -66,6 +66,7 @@ class StatementExcelService {
 
     final summarySheet = excel[text.summary];
     final movementsSheet = excel[text.periodMovements];
+    final salesSheet = excel[text.salesDetailReport];
     final payableSheet = excel[text.payable];
     final receivableSheet = excel[text.receivable];
     excel.setDefaultSheet(text.summary);
@@ -78,6 +79,7 @@ class StatementExcelService {
     final movementItems = items
         .where((item) => item.section == StatementItemSection.movement)
         .toList();
+    final saleItems = items.where((item) => item.isSale).toList();
 
     _buildSummarySheet(
       sheet: summarySheet,
@@ -91,6 +93,12 @@ class StatementExcelService {
     _buildMovementsSheet(
       sheet: movementsSheet,
       items: movementItems,
+      text: text,
+    );
+    _buildMovementsSheet(
+      sheet: salesSheet,
+      items: saleItems,
+      emptyLabel: text.noSales,
       text: text,
     );
     _buildMovementsSheet(
@@ -139,6 +147,15 @@ class StatementExcelService {
     sheet.appendRow([TextCellValue(text.indicator), TextCellValue(text.value)]);
 
     final rows = <List<CellValue>>[
+      [TextCellValue(text.sales), TextCellValue(_fmtMoney(summary.totalSales))],
+      [
+        TextCellValue(text.cashSales),
+        TextCellValue(_fmtMoney(summary.cashSales)),
+      ],
+      [
+        TextCellValue(text.creditSales),
+        TextCellValue(_fmtMoney(summary.creditSales)),
+      ],
       [
         TextCellValue(text.income),
         TextCellValue(_fmtMoney(summary.totalIncome)),

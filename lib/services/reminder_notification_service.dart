@@ -111,7 +111,7 @@ class LocalReminderNotificationService implements ReminderNotificationService {
     );
 
     await _plugin.initialize(
-      const InitializationSettings(
+      settings: const InitializationSettings(
         android: android,
         iOS: darwin,
         macOS: darwin,
@@ -124,7 +124,6 @@ class LocalReminderNotificationService implements ReminderNotificationService {
             AndroidFlutterLocalNotificationsPlugin
           >();
       await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
     }
 
     _initialized = true;
@@ -152,11 +151,11 @@ class LocalReminderNotificationService implements ReminderNotificationService {
     );
 
     await _plugin.zonedSchedule(
-      _notificationId(debt.id, charge.id, installment.id),
-      title,
-      body,
-      tz.TZDateTime.from(scheduledAt, tz.local),
-      NotificationDetails(
+      id: _notificationId(debt.id, charge.id, installment.id),
+      title: title,
+      body: body,
+      scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           isReceivable ? _receivableChannelId : _payableChannelId,
           isReceivable ? _receivableChannelName : _payableChannelName,
@@ -169,7 +168,7 @@ class LocalReminderNotificationService implements ReminderNotificationService {
         iOS: const DarwinNotificationDetails(),
         macOS: const DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 
@@ -179,13 +178,13 @@ class LocalReminderNotificationService implements ReminderNotificationService {
     required bool isEnglish,
   }) async {
     await _plugin.zonedSchedule(
-      _stableId('calendar:${event.id}'),
-      isEnglish ? 'Agenda event' : 'Evento de agenda',
-      isEnglish
+      id: _stableId('calendar:${event.id}'),
+      title: isEnglish ? 'Agenda event' : 'Evento de agenda',
+      body: isEnglish
           ? 'You have an event today: ${event.title}'
           : 'Tienes un evento hoy: ${event.title}',
-      tz.TZDateTime.from(scheduledAt, tz.local),
-      NotificationDetails(
+      scheduledDate: tz.TZDateTime.from(scheduledAt, tz.local),
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           _calendarChannelId,
           _calendarChannelName,
@@ -198,7 +197,7 @@ class LocalReminderNotificationService implements ReminderNotificationService {
         iOS: const DarwinNotificationDetails(),
         macOS: const DarwinNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
     );
   }
 

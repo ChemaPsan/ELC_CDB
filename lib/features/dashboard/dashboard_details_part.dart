@@ -68,7 +68,13 @@ class IncomeDetailScreen extends StatelessWidget {
     final todayItems = store.incomeItemsForDay(activeDay);
 
     final items = type == IncomeDetailType.ingresosDia
-        ? todayItems.where((e) => e.type == MovementType.incomeDaily).toList()
+        ? todayItems
+              .where(
+                (e) =>
+                    e.type == MovementType.saleCash ||
+                    e.type == MovementType.incomeDaily,
+              )
+              .toList()
         : todayItems
               .where(
                 (e) =>
@@ -206,6 +212,7 @@ class IncomeDetailScreen extends StatelessWidget {
                           final it = items[i];
 
                           final isEditable =
+                              it.type == MovementType.saleCash ||
                               it.type == MovementType.incomeDaily ||
                               it.type == MovementType.incomeOther;
 

@@ -22,6 +22,44 @@ class AppText {
       english ? 'Simple, clear control' : 'Control simple y claro';
   String get register => english ? 'Register' : 'Registrar';
   String get summary => english ? 'Summary' : 'Resumen';
+  String get modules => english ? 'Modules' : 'Módulos';
+  String get moreModules => english ? 'More modules' : 'Más módulos';
+  String get sales => english ? 'Sales' : 'Ventas';
+  String get sale => english ? 'Sale' : 'Venta';
+  String get registerSale => english ? 'Register sale' : 'Registrar venta';
+  String get saveSale => english ? 'Save sale' : 'Guardar venta';
+  String get saleDetail => english ? 'Sale detail' : 'Detalle de venta';
+  String get saleDetailOptional =>
+      english ? 'Sale detail (optional)' : 'Detalle de venta (opcional)';
+  String get saleDefaultConcept => english ? 'Sale' : 'Venta';
+  String get saleType => english ? 'Sale type' : 'Tipo de venta';
+  String get cashSale => english ? 'Cash sale' : 'Venta de contado';
+  String get creditSale => english ? 'Credit sale' : 'Venta a crédito';
+  String get customer => english ? 'Customer' : 'Cliente';
+  String get customerOptional =>
+      english ? 'Customer (optional)' : 'Cliente (opcional)';
+  String get customerRequired =>
+      english ? 'Enter the customer.' : 'Ingresa el cliente.';
+  String get nextCollectionDate =>
+      english ? 'Next collection date' : 'Próxima fecha de cobro';
+  String get saleSaved => english ? 'Sale saved.' : 'Venta guardada.';
+  String get salesHint => english
+      ? 'Register cash sales as income or credit sales as receivables.'
+      : 'Registra ventas de contado como ingresos o ventas a crédito como cuentas por cobrar.';
+  String get salesThisMonth =>
+      english ? 'Sales this month' : 'Ventas de este mes';
+  String get cashSales => english ? 'Cash sales' : 'Ventas de contado';
+  String get creditSales => english ? 'Credit sales' : 'Ventas a crédito';
+  String get salesDetailReport =>
+      english ? 'Sales detail' : 'Detalle de ventas';
+  String get noSales =>
+      english ? 'No sales in this period.' : 'No hay ventas en este periodo.';
+  String get noSalesMonth =>
+      english ? 'No sales for this month.' : 'No hay ventas este mes.';
+  String get addedToIncome =>
+      english ? 'Added to income' : 'Agregada a ingresos';
+  String get addedToReceivable =>
+      english ? 'Added to receivables' : 'Agregada a cuentas por cobrar';
   String get income => english ? 'Income' : 'Ingresos';
   String get expenses => english ? 'Expenses' : 'Gastos';
   String get agenda => english ? 'Agenda' : 'Agenda';
@@ -75,6 +113,16 @@ class AppText {
   String get agendaHint => english
       ? 'Events, notes, checklists and financial actions for the selected date.'
       : 'Eventos, notas, listas y acciones financieras para la fecha seleccionada.';
+  String get scheduledCollections =>
+      english ? 'Scheduled collections' : 'Cobros programados';
+  String get scheduledPayments =>
+      english ? 'Scheduled payments' : 'Pagos programados';
+  String get noScheduledCollections => english
+      ? 'No scheduled collections for this day.'
+      : 'No hay cobros programados para este día.';
+  String get noScheduledPayments => english
+      ? 'No scheduled payments for this day.'
+      : 'No hay pagos programados para este día.';
   String get receivable => english ? 'Receivables' : 'Por cobrar';
   String get payable => english ? 'Payables' : 'Por pagar';
   String get pendingToReceive =>
@@ -122,6 +170,9 @@ class AppText {
   String get plusBenefitReceivables => english
       ? 'Receivables: accounts and pending collections.'
       : 'Cuentas por cobrar: cuentas y cobros pendientes.';
+  String get plusBenefitSales => english
+      ? 'Sales: cash and credit sales connected to income and receivables.'
+      : 'Ventas: ventas de contado y crédito conectadas a ingresos y cuentas por cobrar.';
   String get plusBenefitStatements => english
       ? 'Statements: reports and PDF or Excel exports.'
       : 'Estados de cuenta: reportes y exportación PDF o Excel.';

@@ -54,6 +54,7 @@ class StatementPdfService {
     final movementItems = items
         .where((item) => item.section == StatementItemSection.movement)
         .toList();
+    final saleItems = items.where((item) => item.isSale).toList();
 
     pdf.addPage(
       pw.MultiPage(
@@ -124,6 +125,21 @@ class StatementPdfService {
                   runSpacing: 10,
                   children: [
                     _summaryCard(
+                      text.sales,
+                      _fmtMoney(summary.totalSales),
+                      baseColor,
+                    ),
+                    _summaryCard(
+                      text.cashSales,
+                      _fmtMoney(summary.cashSales),
+                      PdfColors.green700,
+                    ),
+                    _summaryCard(
+                      text.creditSales,
+                      _fmtMoney(summary.creditSales),
+                      PdfColors.orange700,
+                    ),
+                    _summaryCard(
                       text.income,
                       _fmtMoney(summary.totalIncome),
                       PdfColors.green700,
@@ -181,6 +197,13 @@ class StatementPdfService {
             ),
           ),
           pw.SizedBox(height: 20),
+          _sectionTable(
+            text: text,
+            title: text.salesDetailReport,
+            emptyLabel: text.noSales,
+            items: saleItems,
+          ),
+          pw.SizedBox(height: 18),
           _sectionTable(
             text: text,
             title: text.payableDueSection,

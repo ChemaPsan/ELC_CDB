@@ -1,4 +1,6 @@
 enum MovementType {
+  saleCash,
+  saleCredit,
   incomeDaily,
   incomeOther,
   expenseCash,

@@ -1059,12 +1059,14 @@ class _ActionBtn extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final bool isPlus;
 
   const _ActionBtn({
     required this.color,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.isPlus = false,
   });
 
   @override
@@ -1102,6 +1104,10 @@ class _ActionBtn extends StatelessWidget {
                 ),
               ),
             ),
+            if (isPlus) ...[
+              const SizedBox(width: 8),
+              _plusBadge(context, compact: true),
+            ],
           ],
         ),
       ),
@@ -2535,6 +2541,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
         .where((item) => item.isScheduled && !item.isPending)
         .toList();
     final movementItems = items.where((item) => !item.isScheduled).toList();
+    final saleItems = allItems.where((item) => item.isSale).toList();
 
     return Scaffold(
       backgroundColor: CdbColors.pageOf(context),
@@ -2689,6 +2696,24 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                   scrollDirection: Axis.horizontal,
                   children: [
                     _StatementSummaryCard(
+                      title: text.sales,
+                      value: _fmtMoney(summary.totalSales),
+                      color: CdbColors.brand,
+                      icon: Icons.point_of_sale,
+                    ),
+                    _StatementSummaryCard(
+                      title: text.cashSales,
+                      value: _fmtMoney(summary.cashSales),
+                      color: CdbColors.income,
+                      icon: Icons.payments_outlined,
+                    ),
+                    _StatementSummaryCard(
+                      title: text.creditSales,
+                      value: _fmtMoney(summary.creditSales),
+                      color: CdbColors.warning,
+                      icon: Icons.credit_score,
+                    ),
+                    _StatementSummaryCard(
                       title: text.income,
                       value: _fmtMoney(summary.totalIncome),
                       color: CdbColors.income,
@@ -2786,6 +2811,12 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
               Expanded(
                 child: ListView(
                   children: [
+                    _statementSection(
+                      title: text.salesDetailReport,
+                      emptyLabel: text.noSales,
+                      items: saleItems,
+                    ),
+                    const SizedBox(height: 18),
                     _statementSection(
                       title: text.whatStillPending,
                       emptyLabel: text.noPendingItems,

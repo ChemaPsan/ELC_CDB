@@ -15,6 +15,7 @@ class StatementItem {
   final StatementItemSection section;
   final bool isPending;
   final bool isSettled;
+  final bool isSale;
 
   const StatementItem({
     required this.id,
@@ -27,6 +28,7 @@ class StatementItem {
     this.section = StatementItemSection.movement,
     this.isPending = false,
     this.isSettled = true,
+    this.isSale = false,
     this.note,
     this.relatedId,
   });
@@ -45,6 +47,9 @@ class StatementSummary {
   final double payableDueInPeriod;
   final double currentReceivablePending;
   final double currentPayablePending;
+  final double cashSales;
+  final double creditSales;
+  final double totalSales;
   final int movementCount;
 
   const StatementSummary({
@@ -58,6 +63,9 @@ class StatementSummary {
     required this.payableDueInPeriod,
     required this.currentReceivablePending,
     required this.currentPayablePending,
+    required this.cashSales,
+    required this.creditSales,
+    required this.totalSales,
     required this.movementCount,
   });
 }

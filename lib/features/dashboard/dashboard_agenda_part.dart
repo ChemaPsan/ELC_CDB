@@ -74,13 +74,23 @@ class _AgendaTabState extends State<_AgendaTab> {
   }
 
   void _openMovement(RegisterMovementType type) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) =>
-          _AddMovementSheet(initialType: type, initialDate: _selectedDay),
-    );
+    void openSheet() {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) =>
+            _AddMovementSheet(initialType: type, initialDate: _selectedDay),
+      );
+    }
+
+    if (type == RegisterMovementType.income ||
+        type == RegisterMovementType.expense) {
+      openSheet();
+      return;
+    }
+
+    _guardAgendaAction(openSheet);
   }
 
   void _openExistingFinancialRecords(RegisterMovementType type) {
@@ -102,6 +112,11 @@ class _AgendaTabState extends State<_AgendaTab> {
   }
 
   Future<void> _openEventSheet([CalendarEventRecord? event]) async {
+    if (!_canUseFeature(context, AppFeature.agenda, listen: false)) {
+      _showPlusUnlockSheet(context, AppFeature.agenda);
+      return;
+    }
+
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -114,6 +129,11 @@ class _AgendaTabState extends State<_AgendaTab> {
   }
 
   Future<void> _openNoteSheet([CalendarNoteRecord? note]) async {
+    if (!_canUseFeature(context, AppFeature.agenda, listen: false)) {
+      _showPlusUnlockSheet(context, AppFeature.agenda);
+      return;
+    }
+
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -125,6 +145,11 @@ class _AgendaTabState extends State<_AgendaTab> {
   }
 
   Future<void> _openChecklistSheet([CalendarChecklistRecord? checklist]) async {
+    if (!_canUseFeature(context, AppFeature.agenda, listen: false)) {
+      _showPlusUnlockSheet(context, AppFeature.agenda);
+      return;
+    }
+
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -136,6 +161,10 @@ class _AgendaTabState extends State<_AgendaTab> {
     );
     if (!mounted || saved != true) return;
     _showCdbNotice(context, AppText.read(context).checklistSaved);
+  }
+
+  void _guardAgendaAction(VoidCallback action) {
+    _guardPlusFeature(context, AppFeature.agenda, action);
   }
 
   @override
@@ -198,6 +227,8 @@ class _AgendaTabState extends State<_AgendaTab> {
               visibleMonth: _visibleMonth,
               selectedDay: _selectedDay,
               hasActivity: store.hasCalendarActivity,
+              hasReceivableDue: store.hasReceivableDueForDay,
+              hasPayableDue: store.hasPayableDueForDay,
               onSelect: _selectDay,
             ),
           ],
@@ -414,12 +445,16 @@ class _MonthGrid extends StatelessWidget {
   final DateTime visibleMonth;
   final DateTime selectedDay;
   final bool Function(DateTime day) hasActivity;
+  final bool Function(DateTime day) hasReceivableDue;
+  final bool Function(DateTime day) hasPayableDue;
   final ValueChanged<DateTime> onSelect;
 
   const _MonthGrid({
     required this.visibleMonth,
     required this.selectedDay,
     required this.hasActivity,
+    required this.hasReceivableDue,
+    required this.hasPayableDue,
     required this.onSelect,
   });
 
@@ -485,6 +520,14 @@ class _MonthGrid extends StatelessWidget {
               );
               final selected = _sameDay(day, selectedDay);
               final active = hasActivity(day);
+              final receivableDue = hasReceivableDue(day);
+              final payableDue = hasPayableDue(day);
+              final markerColors = <Color>[
+                if (receivableDue) CdbColors.income,
+                if (payableDue) CdbColors.expense,
+                if (active && !receivableDue && !payableDue)
+                  CdbColors.accentPink,
+              ];
               return InkWell(
                 borderRadius: BorderRadius.circular(12),
                 onTap: () => onSelect(day),
@@ -513,16 +556,23 @@ class _MonthGrid extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Container(
-                        width: 5,
-                        height: 5,
-                        decoration: BoxDecoration(
-                          color: active
-                              ? (selected
-                                    ? CdbColors.white
-                                    : CdbColors.accentPink)
-                              : Colors.transparent,
-                          shape: BoxShape.circle,
+                      SizedBox(
+                        height: 6,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (final color in markerColors.take(3)) ...[
+                              Container(
+                                width: 5,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: selected ? CdbColors.white : color,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                            ],
+                          ],
                         ),
                       ),
                     ],
@@ -681,9 +731,15 @@ class _DayDetail extends StatelessWidget {
     final events = store.calendarEventsForDay(selectedDay);
     final notes = store.calendarNotesForDay(selectedDay);
     final checklists = store.calendarChecklistsForDay(selectedDay);
+    final receivableDueItems = store.receivableDueItemsForDay(selectedDay);
+    final payableDueItems = store.payableDueItemsForDay(selectedDay);
     final incomeCount = store.incomeRecordCountForDay(selectedDay);
-    final expenseCount = store.expenseRecordCountForDay(selectedDay);
-    final receivableCount = store.receivableRecordCountForDay(selectedDay);
+    final expenseCount =
+        store.expenseRecordCountForDay(selectedDay) + payableDueItems.length;
+    final receivableCount =
+        store.receivableRecordCountForDay(selectedDay) +
+        receivableDueItems.length;
+    final canUseAgenda = _canUseFeature(context, AppFeature.agenda);
 
     return _AgendaPanel(
       child: Column(
@@ -702,8 +758,36 @@ class _DayDetail extends StatelessWidget {
             incomeCount: incomeCount,
             expenseCount: expenseCount,
             receivableCount: receivableCount,
+            isLocked: !canUseAgenda,
           ),
           const SizedBox(height: 16),
+          _AgendaSectionTitle(
+            icon: Icons.trending_up,
+            title: text.scheduledCollections,
+            color: CdbColors.income,
+          ),
+          const SizedBox(height: 8),
+          if (receivableDueItems.isEmpty)
+            _EmptyAgendaLine(text.noScheduledCollections)
+          else
+            ...receivableDueItems.map(
+              (item) => _ScheduledDebtTile(item: item, color: CdbColors.income),
+            ),
+          const SizedBox(height: 14),
+          _AgendaSectionTitle(
+            icon: Icons.trending_down,
+            title: text.scheduledPayments,
+            color: CdbColors.expense,
+          ),
+          const SizedBox(height: 8),
+          if (payableDueItems.isEmpty)
+            _EmptyAgendaLine(text.noScheduledPayments)
+          else
+            ...payableDueItems.map(
+              (item) =>
+                  _ScheduledDebtTile(item: item, color: CdbColors.expense),
+            ),
+          const SizedBox(height: 14),
           _AgendaSectionTitle(icon: Icons.event, title: text.events),
           const SizedBox(height: 8),
           if (events.isEmpty)
@@ -713,7 +797,11 @@ class _DayDetail extends StatelessWidget {
               (event) => _EventTile(
                 event: event,
                 onTap: () => onEditEvent(event),
-                onDelete: () => store.deleteCalendarEvent(event.id),
+                onDelete: () => _guardPlusFeature(
+                  context,
+                  AppFeature.agenda,
+                  () => store.deleteCalendarEvent(event.id),
+                ),
               ),
             ),
           const SizedBox(height: 14),
@@ -726,7 +814,11 @@ class _DayDetail extends StatelessWidget {
               (note) => _NoteTile(
                 note: note,
                 onTap: () => onEditNote(note),
-                onDelete: () => store.deleteCalendarNote(note.id),
+                onDelete: () => _guardPlusFeature(
+                  context,
+                  AppFeature.agenda,
+                  () => store.deleteCalendarNote(note.id),
+                ),
               ),
             ),
           const SizedBox(height: 14),
@@ -760,6 +852,7 @@ class _QuickActions extends StatelessWidget {
   final int incomeCount;
   final int expenseCount;
   final int receivableCount;
+  final bool isLocked;
 
   const _QuickActions({
     required this.onRegisterExpense,
@@ -774,6 +867,7 @@ class _QuickActions extends StatelessWidget {
     required this.incomeCount,
     required this.expenseCount,
     required this.receivableCount,
+    required this.isLocked,
   });
 
   @override
@@ -811,24 +905,28 @@ class _QuickActions extends StatelessWidget {
               onTap: onRegisterReceivable,
               count: receivableCount,
               onCountTap: onOpenReceivableRecords,
+              isLocked: isLocked,
             ),
             _ActionChipButton(
               icon: Icons.event,
               label: text.addEvent,
               color: CdbColors.scheduled,
               onTap: onAddEvent,
+              isLocked: isLocked,
             ),
             _ActionChipButton(
               icon: Icons.sticky_note_2,
               label: text.addNote,
               color: CdbColors.warning,
               onTap: onAddNote,
+              isLocked: isLocked,
             ),
             _ActionChipButton(
               icon: Icons.checklist,
               label: text.addChecklist,
               color: CdbColors.settled,
               onTap: onAddChecklist,
+              isLocked: isLocked,
             ),
           ],
         ),
@@ -844,6 +942,7 @@ class _ActionChipButton extends StatelessWidget {
   final VoidCallback onTap;
   final int count;
   final VoidCallback? onCountTap;
+  final bool isLocked;
 
   const _ActionChipButton({
     required this.icon,
@@ -852,6 +951,7 @@ class _ActionChipButton extends StatelessWidget {
     required this.onTap,
     this.count = 0,
     this.onCountTap,
+    this.isLocked = false,
   });
 
   @override
@@ -875,6 +975,10 @@ class _ActionChipButton extends StatelessWidget {
               label,
               style: TextStyle(color: color, fontWeight: FontWeight.w900),
             ),
+            if (isLocked) ...[
+              const SizedBox(width: 6),
+              _plusBadge(context, compact: true),
+            ],
             if (count > 0) ...[
               const SizedBox(width: 8),
               InkWell(
@@ -1041,14 +1145,81 @@ class _ChecklistTile extends StatelessWidget {
                 ),
               ),
               onChanged: (value) {
-                store.toggleCalendarChecklistItem(
-                  checklistId: checklist.id,
-                  itemIndex: i,
-                  isCompleted: value ?? false,
+                _guardPlusFeature(
+                  context,
+                  AppFeature.agenda,
+                  () => store.toggleCalendarChecklistItem(
+                    checklistId: checklist.id,
+                    itemIndex: i,
+                    isCompleted: value ?? false,
+                  ),
                 );
               },
             ),
         ],
+      ),
+    );
+  }
+}
+
+class _ScheduledDebtTile extends StatelessWidget {
+  final ScheduledDebtAgendaItem item;
+  final Color color;
+
+  const _ScheduledDebtTile({required this.item, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppText.of(context);
+    final isReceivable = item.kind == DebtKind.receivable;
+    final subtitleParts = [
+      item.person,
+      text.pendingAmount(cdbFormatMoney(item.pendingAmount)),
+    ].where((part) => part.trim().isNotEmpty).join(' · ');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: CdbColors.isDark(context) ? .18 : .08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: .28)),
+      ),
+      child: ListTile(
+        leading: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            isReceivable ? Icons.call_received : Icons.call_made,
+            color: color,
+            size: 20,
+          ),
+        ),
+        title: Text(
+          item.concept,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: CdbColors.textStrongOf(context),
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+        subtitle: Text(
+          subtitleParts,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: CdbColors.textMutedOf(context),
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        trailing: Text(
+          cdbFormatMoney(item.amount),
+          style: TextStyle(color: color, fontWeight: FontWeight.w900),
+        ),
       ),
     );
   }
@@ -1106,14 +1277,19 @@ class _AgendaItemTile extends StatelessWidget {
 class _AgendaSectionTitle extends StatelessWidget {
   final IconData icon;
   final String title;
+  final Color? color;
 
-  const _AgendaSectionTitle({required this.icon, required this.title});
+  const _AgendaSectionTitle({
+    required this.icon,
+    required this.title,
+    this.color,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: CdbColors.brand, size: 18),
+        Icon(icon, color: color ?? CdbColors.brand, size: 18),
         const SizedBox(width: 8),
         Text(
           title,

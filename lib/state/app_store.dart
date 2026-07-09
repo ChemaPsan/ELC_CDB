@@ -32,6 +32,30 @@ class PeriodExpenseItem {
   });
 }
 
+class ScheduledDebtAgendaItem {
+  final String id;
+  final DebtKind kind;
+  final String concept;
+  final String person;
+  final double amount;
+  final DateTime dueDate;
+  final String debtId;
+  final String chargeId;
+  final double pendingAmount;
+
+  const ScheduledDebtAgendaItem({
+    required this.id,
+    required this.kind,
+    required this.concept,
+    required this.person,
+    required this.amount,
+    required this.dueDate,
+    required this.debtId,
+    required this.chargeId,
+    required this.pendingAmount,
+  });
+}
+
 class AppStore extends ChangeNotifier {
   AppStore({
     LocalStorageService? storage,
@@ -151,10 +175,32 @@ class AppStore extends ChangeNotifier {
   }
 
   bool _isLinkedDebtMovement(MovementRecord movement) {
-    return movement.type == MovementType.receivableCreated ||
+    return movement.type == MovementType.saleCredit ||
+        movement.type == MovementType.receivableCreated ||
         movement.type == MovementType.expenseCredit ||
         movement.type == MovementType.debtPaymentReceived ||
         movement.type == MovementType.payablePaymentMade;
+  }
+
+  bool _isRealIncomeMovement(MovementType type) {
+    return type == MovementType.saleCash ||
+        type == MovementType.incomeDaily ||
+        type == MovementType.incomeOther ||
+        type == MovementType.debtPaymentReceived;
+  }
+
+  bool _isReceivableOriginMovement(MovementType type) {
+    return type == MovementType.saleCredit ||
+        type == MovementType.receivableCreated;
+  }
+
+  bool _isDebtOriginMovement(MovementType type) {
+    return _isReceivableOriginMovement(type) ||
+        type == MovementType.expenseCredit;
+  }
+
+  bool _isSaleMovement(MovementType type) {
+    return type == MovementType.saleCash || type == MovementType.saleCredit;
   }
 
   void _adjustDebtTotal(String debtId, double delta) {
@@ -424,6 +470,47 @@ class AppStore extends ChangeNotifier {
     await _persist();
   }
 
+  Future<void> registerSale({
+    required bool isCredit,
+    required double amount,
+    required String concept,
+    required String customer,
+    required DateTime date,
+    DateTime? nextDueDate,
+    int installments = 1,
+  }) async {
+    final effectiveConcept = concept.trim().isEmpty ? 'Venta' : concept.trim();
+    final effectiveCustomer = customer.trim().isEmpty
+        ? effectiveConcept
+        : customer.trim();
+
+    if (isCredit) {
+      await createReceivable(
+        amount: amount,
+        concept: effectiveConcept,
+        debtor: effectiveCustomer,
+        date: date,
+        nextDueDate: nextDueDate ?? date.add(const Duration(days: 30)),
+        installments: installments <= 0 ? 1 : installments,
+        originType: MovementType.saleCredit,
+      );
+      return;
+    }
+
+    _movements.add(
+      MovementRecord(
+        id: _id(),
+        type: MovementType.saleCash,
+        concept: effectiveConcept,
+        person: effectiveCustomer,
+        amount: amount,
+        date: date,
+      ),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
   Future<void> registerExpense({
     required bool isCash,
     required double amount,
@@ -483,6 +570,7 @@ class AppStore extends ChangeNotifier {
     required int installments,
     String? receivableDebtId,
     List<ScheduledPaymentRecord>? paymentPlan,
+    MovementType originType = MovementType.receivableCreated,
   }) async {
     String debtId;
     final chargeId = _id();
@@ -566,7 +654,7 @@ class AppStore extends ChangeNotifier {
     _movements.add(
       MovementRecord(
         id: _id(),
-        type: MovementType.receivableCreated,
+        type: originType,
         concept: concept,
         person: debtor,
         amount: amount,
@@ -739,6 +827,7 @@ class AppStore extends ChangeNotifier {
   Future<void> clearIncomeHistory() async {
     _movements.removeWhere(
       (m) =>
+          m.type == MovementType.saleCash ||
           m.type == MovementType.incomeDaily ||
           m.type == MovementType.incomeOther,
     );
@@ -763,7 +852,7 @@ class AppStore extends ChangeNotifier {
     _debts.removeWhere((d) => d.kind == DebtKind.receivable);
     _movements.removeWhere(
       (m) =>
-          m.type == MovementType.receivableCreated ||
+          _isReceivableOriginMovement(m.type) ||
           m.type == MovementType.debtPaymentReceived ||
           (m.relatedId != null && receivableIds.contains(m.relatedId)),
     );
@@ -826,9 +915,7 @@ class AppStore extends ChangeNotifier {
   double get totalIncome {
     double total = 0;
     for (final m in _movements) {
-      if (m.type == MovementType.incomeDaily ||
-          m.type == MovementType.incomeOther ||
-          m.type == MovementType.debtPaymentReceived) {
+      if (_isRealIncomeMovement(m.type)) {
         total += m.amount;
       }
     }
@@ -856,7 +943,11 @@ class AppStore extends ChangeNotifier {
 
   List<MovementRecord> get incomeDailyItems {
     final list = _movements
-        .where((m) => m.type == MovementType.incomeDaily)
+        .where(
+          (m) =>
+              m.type == MovementType.saleCash ||
+              m.type == MovementType.incomeDaily,
+        )
         .toList();
     list.sort((a, b) => b.date.compareTo(a.date));
     return list;
@@ -1188,6 +1279,10 @@ class AppStore extends ChangeNotifier {
 
   String _statementTypeLabel(MovementType type, {required bool english}) {
     switch (type) {
+      case MovementType.saleCash:
+        return english ? 'Cash sale' : 'Venta de contado';
+      case MovementType.saleCredit:
+        return english ? 'Credit sale' : 'Venta a crédito';
       case MovementType.incomeDaily:
         return english ? 'Daily income' : 'Ingreso del día';
       case MovementType.incomeOther:
@@ -1211,6 +1306,7 @@ class AppStore extends ChangeNotifier {
 
   StatementItemDirection _statementDirection(MovementType type) {
     switch (type) {
+      case MovementType.saleCash:
       case MovementType.incomeDaily:
       case MovementType.incomeOther:
       case MovementType.debtPaymentReceived:
@@ -1218,6 +1314,7 @@ class AppStore extends ChangeNotifier {
       case MovementType.expenseCash:
       case MovementType.payablePaymentMade:
         return StatementItemDirection.expense;
+      case MovementType.saleCredit:
       case MovementType.receivableCreated:
       case MovementType.payableCreated:
       case MovementType.expenseCredit:
@@ -1244,6 +1341,7 @@ class AppStore extends ChangeNotifier {
             note: m.note,
             relatedId: m.relatedId,
             direction: _statementDirection(m.type),
+            isSale: _isSaleMovement(m.type),
           ),
         )
         .toList();
@@ -1297,6 +1395,8 @@ class AppStore extends ChangeNotifier {
     double savingContributions = 0;
     double debtPaymentsReceived = 0;
     double payablePaymentsMade = 0;
+    double cashSales = 0;
+    double creditSales = 0;
     final receivableDueInPeriod = _debts
         .where((debt) => debt.kind == DebtKind.receivable)
         .fold<double>(
@@ -1314,6 +1414,13 @@ class AppStore extends ChangeNotifier {
       (m) => _isWithinRange(m.date, from, to),
     )) {
       switch (movement.type) {
+        case MovementType.saleCash:
+          totalIncome += movement.amount;
+          cashSales += movement.amount;
+          break;
+        case MovementType.saleCredit:
+          creditSales += movement.amount;
+          break;
         case MovementType.incomeDaily:
         case MovementType.incomeOther:
           totalIncome += movement.amount;
@@ -1351,16 +1458,16 @@ class AppStore extends ChangeNotifier {
       payableDueInPeriod: payableDueInPeriod,
       currentReceivablePending: totalReceivablePending,
       currentPayablePending: totalPayablePending,
+      cashSales: cashSales,
+      creditSales: creditSales,
+      totalSales: cashSales + creditSales,
       movementCount: statementItems(from, to).length,
     );
   }
 
   List<MovementRecord> incomeItemsForMonth(DateTime month) {
     final list = _movements.where((m) {
-      final isIncome =
-          m.type == MovementType.incomeDaily ||
-          m.type == MovementType.incomeOther ||
-          m.type == MovementType.debtPaymentReceived;
+      final isIncome = _isRealIncomeMovement(m.type);
       return isIncome && _isSameMonth(m.date, month);
     }).toList();
 
@@ -1376,10 +1483,7 @@ class AppStore extends ChangeNotifier {
 
   List<MovementRecord> incomeItemsForDay(DateTime day) {
     final list = _movements.where((m) {
-      final isIncome =
-          m.type == MovementType.incomeDaily ||
-          m.type == MovementType.incomeOther ||
-          m.type == MovementType.debtPaymentReceived;
+      final isIncome = _isRealIncomeMovement(m.type);
       return isIncome && _isSameDay(m.date, day);
     }).toList();
 
@@ -1400,9 +1504,85 @@ class AppStore extends ChangeNotifier {
 
   int receivableRecordCountForDay(DateTime day) {
     return _movements.where((m) {
-      return m.type == MovementType.receivableCreated &&
-          _isSameDay(m.date, day);
+      return _isReceivableOriginMovement(m.type) && _isSameDay(m.date, day);
     }).length;
+  }
+
+  List<ScheduledDebtAgendaItem> _scheduledDebtItemsForDay(
+    DateTime day,
+    DebtKind kind,
+  ) {
+    final items = <ScheduledDebtAgendaItem>[];
+
+    for (final debt in _debts.where((d) => d.kind == kind)) {
+      for (final charge in debt.charges) {
+        final pendingAmount = debt.pendingAmountForCharge(charge.id);
+        if (pendingAmount <= 0.00001) continue;
+
+        for (final installment in charge.paymentPlan) {
+          if (!_isSameDay(installment.dueDate, day)) continue;
+
+          items.add(
+            ScheduledDebtAgendaItem(
+              id: 'agenda_${debt.id}_${charge.id}_${installment.id}',
+              kind: kind,
+              concept: charge.concept,
+              person: debt.person,
+              amount: installment.amount,
+              dueDate: installment.dueDate,
+              debtId: debt.id,
+              chargeId: charge.id,
+              pendingAmount: pendingAmount,
+            ),
+          );
+        }
+      }
+    }
+
+    items.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    return items;
+  }
+
+  List<ScheduledDebtAgendaItem> receivableDueItemsForDay(DateTime day) {
+    return _scheduledDebtItemsForDay(day, DebtKind.receivable);
+  }
+
+  List<ScheduledDebtAgendaItem> payableDueItemsForDay(DateTime day) {
+    return _scheduledDebtItemsForDay(day, DebtKind.payable);
+  }
+
+  bool hasReceivableDueForDay(DateTime day) {
+    return receivableDueItemsForDay(day).isNotEmpty;
+  }
+
+  bool hasPayableDueForDay(DateTime day) {
+    return payableDueItemsForDay(day).isNotEmpty;
+  }
+
+  List<MovementRecord> salesItemsForMonth(DateTime month) {
+    final list = _movements
+        .where((m) => _isSaleMovement(m.type) && _isSameMonth(m.date, month))
+        .toList();
+    list.sort((a, b) => b.date.compareTo(a.date));
+    return list;
+  }
+
+  double totalSalesForMonth(DateTime month) {
+    return salesItemsForMonth(
+      month,
+    ).fold<double>(0, (total, movement) => total + movement.amount);
+  }
+
+  double cashSalesForMonth(DateTime month) {
+    return salesItemsForMonth(month)
+        .where((movement) => movement.type == MovementType.saleCash)
+        .fold<double>(0, (total, movement) => total + movement.amount);
+  }
+
+  double creditSalesForMonth(DateTime month) {
+    return salesItemsForMonth(month)
+        .where((movement) => movement.type == MovementType.saleCredit)
+        .fold<double>(0, (total, movement) => total + movement.amount);
   }
 
   List<PeriodExpenseItem> _payableScheduleItemsInRange(
@@ -1564,8 +1744,7 @@ class AppStore extends ChangeNotifier {
 
     final old = _movements[index];
 
-    if ((old.type == MovementType.expenseCredit ||
-            old.type == MovementType.receivableCreated) &&
+    if (_isDebtOriginMovement(old.type) &&
         old.relatedId != null &&
         old.relatedId!.isNotEmpty) {
       final delta = amount - old.amount;
@@ -1615,8 +1794,7 @@ class AppStore extends ChangeNotifier {
     _movements.removeAt(index);
 
     if (movement.relatedId != null && movement.relatedId!.isNotEmpty) {
-      if (movement.type == MovementType.expenseCredit ||
-          movement.type == MovementType.receivableCreated) {
+      if (_isDebtOriginMovement(movement.type)) {
         _adjustDebtTotal(movement.relatedId!, -movement.amount);
         if (movement.debtChargeId != null &&
             movement.debtChargeId!.isNotEmpty) {
@@ -1624,13 +1802,13 @@ class AppStore extends ChangeNotifier {
         }
       }
 
-      if (movement.type == MovementType.receivableCreated) {
+      if (_isReceivableOriginMovement(movement.type)) {
         final debtIndex = _debtIndexById(movement.relatedId!);
         if (debtIndex != -1) {
           final debt = _debts[debtIndex];
           final hasOriginMovements = _movements.any(
             (m) =>
-                m.type == MovementType.receivableCreated &&
+                _isReceivableOriginMovement(m.type) &&
                 m.relatedId == movement.relatedId,
           );
 
@@ -1648,7 +1826,7 @@ class AppStore extends ChangeNotifier {
   List<MovementRecord> debtMovements(String debtId) {
     final list = _movements.where((m) {
       final isDebtMovement =
-          m.type == MovementType.receivableCreated ||
+          _isReceivableOriginMovement(m.type) ||
           m.type == MovementType.expenseCredit ||
           m.type == MovementType.debtPaymentReceived ||
           m.type == MovementType.payablePaymentMade;
@@ -1700,7 +1878,7 @@ class AppStore extends ChangeNotifier {
       if (movement.relatedId != debtId) continue;
 
       final updatedConcept =
-          movement.type == MovementType.receivableCreated ||
+          _isReceivableOriginMovement(movement.type) ||
               movement.type == MovementType.expenseCredit
           ? concept
           : movement.concept;
@@ -1708,8 +1886,7 @@ class AppStore extends ChangeNotifier {
           recalculatePaymentPlan &&
           debt.charges.length == 1 &&
           movement.debtChargeId == debt.charges.first.id &&
-          (movement.type == MovementType.receivableCreated ||
-              movement.type == MovementType.expenseCredit);
+          _isDebtOriginMovement(movement.type);
 
       _movements[i] = MovementRecord(
         id: movement.id,

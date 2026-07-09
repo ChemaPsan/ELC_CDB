@@ -1805,6 +1805,10 @@ class _DebtAccountDetailSheet extends StatelessWidget {
 
   String _movementLabel(MovementType type, AppText text) {
     switch (type) {
+      case MovementType.saleCredit:
+        return text.creditSale;
+      case MovementType.saleCash:
+        return text.cashSale;
       case MovementType.receivableCreated:
         return text.english ? 'Charge' : 'Cargo';
       case MovementType.expenseCredit:

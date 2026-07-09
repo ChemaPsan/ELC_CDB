@@ -10,6 +10,7 @@ import '../../state/app_store.dart';
 import '../../models/debt_record.dart';
 import '../../models/calendar_record.dart';
 import 'widgets/line_item.dart';
+import 'widgets/resumen_card.dart';
 import '../../models/movement_record.dart';
 import '../../models/profile_settings.dart';
 import '../../models/savings_plan_record.dart';
@@ -25,6 +26,7 @@ import 'statement_pdf_service.dart';
 
 part 'dashboard_details_part.dart';
 part 'dashboard_movements_part.dart';
+part 'dashboard_sales_part.dart';
 part 'dashboard_monthly_part.dart';
 part 'dashboard_savings_part.dart';
 part 'dashboard_agenda_part.dart';
@@ -123,6 +125,7 @@ String _featureTitle(AppText text, AppFeature feature) {
     AppFeature.agenda => text.agenda,
     AppFeature.savings => text.savings,
     AppFeature.receivables => text.receivable,
+    AppFeature.sales => text.sales,
     AppFeature.statements => text.statements,
     AppFeature.backup => text.backupAndTransfer,
   };
@@ -133,6 +136,7 @@ IconData _featureIcon(AppFeature feature) {
     AppFeature.agenda => Icons.calendar_today,
     AppFeature.savings => Icons.savings,
     AppFeature.receivables => Icons.trending_up,
+    AppFeature.sales => Icons.point_of_sale,
     AppFeature.statements => Icons.description_outlined,
     AppFeature.backup => Icons.enhanced_encryption_outlined,
   };
@@ -151,6 +155,7 @@ class _PlusUnlockSheet extends StatelessWidget {
       (AppFeature.agenda, text.plusBenefitAgenda),
       (AppFeature.savings, text.plusBenefitSavings),
       (AppFeature.receivables, text.plusBenefitReceivables),
+      (AppFeature.sales, text.plusBenefitSales),
       (AppFeature.statements, text.plusBenefitStatements),
       (AppFeature.backup, text.plusBenefitBackup),
     ];
@@ -546,6 +551,8 @@ Widget _cdbResponsiveActions({
 
 enum _DashboardDateView { today, day, month }
 
+enum _DashboardModuleShortcut { sales }
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -569,6 +576,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   );
   bool _showQuickGuide = false;
   int _quickGuideStep = 0;
+  final GlobalKey _guideProfileKey = GlobalKey(debugLabel: 'guide_profile');
+  final GlobalKey _guideRegisterKey = GlobalKey(debugLabel: 'guide_register');
+  final GlobalKey _guideSummaryKey = GlobalKey(debugLabel: 'guide_summary');
+  final GlobalKey _guideSavingsKey = GlobalKey(debugLabel: 'guide_savings');
+  final GlobalKey _guideAgendaKey = GlobalKey(debugLabel: 'guide_agenda');
 
   @override
   void initState() {
@@ -584,6 +596,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       setState(() => _showQuickGuide = true);
+      _revealQuickGuideTarget(0);
     });
   }
 
@@ -608,6 +621,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } else if (tabController.index == 3) {
       tabController.animateTo(0);
     }
+
+    _revealQuickGuideTarget(next);
+  }
+
+  GlobalKey _quickGuideKeyForSlot(_GuideMarkerSlot slot) {
+    return switch (slot) {
+      _GuideMarkerSlot.profile => _guideProfileKey,
+      _GuideMarkerSlot.register => _guideRegisterKey,
+      _GuideMarkerSlot.summary => _guideSummaryKey,
+      _GuideMarkerSlot.savings => _guideSavingsKey,
+      _GuideMarkerSlot.agenda => _guideAgendaKey,
+    };
+  }
+
+  void _revealQuickGuideTarget(int step) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || !_showQuickGuide) return;
+      final isEnglish = AppText.read(context).english;
+      final data = _QuickGuideStepData.forStep(step, isEnglish);
+      final targetContext = _quickGuideKeyForSlot(
+        data.markerSlot,
+      ).currentContext;
+      if (targetContext == null) return;
+
+      await Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        alignment: 0.34,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.explicit,
+      );
+
+      if (!mounted || !_showQuickGuide) return;
+      setState(() {});
+    });
   }
 
   void _openAddMovementSheet(BuildContext context) {
@@ -616,6 +664,95 @@ class _DashboardScreenState extends State<DashboardScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => const _AddMovementSheet(),
+    );
+  }
+
+  void _openSalesScreen(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _SalesScreen(selectedMonth: _selectedMonth),
+      ),
+    );
+  }
+
+  Widget _modulesMenuButton(AppText text) {
+    return PopupMenuButton<_DashboardModuleShortcut>(
+      tooltip: text.moreModules,
+      color: CdbColors.panelOf(context).withValues(alpha: 0.92),
+      elevation: 14,
+      shadowColor: CdbColors.brandIntense.withValues(alpha: 0.18),
+      surfaceTintColor: CdbColors.panelTint.withValues(alpha: 0.20),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: CdbColors.brand.withValues(alpha: 0.14)),
+      ),
+      onSelected: (value) {
+        switch (value) {
+          case _DashboardModuleShortcut.sales:
+            _openSalesScreen(context);
+            break;
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: _DashboardModuleShortcut.sales,
+          padding: const EdgeInsets.all(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              gradient: CdbColors.isDark(context)
+                  ? LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        CdbColors.darkField.withValues(alpha: 0.92),
+                        CdbColors.darkPanelSoft.withValues(alpha: 0.92),
+                      ],
+                    )
+                  : LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        CdbColors.white.withValues(alpha: 0.92),
+                        CdbColors.field.withValues(alpha: 0.72),
+                      ],
+                    ),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: CdbColors.brand.withValues(alpha: 0.10),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.point_of_sale, color: CdbColors.brand),
+                const SizedBox(width: 10),
+                Text(
+                  text.sales,
+                  style: TextStyle(
+                    color: CdbColors.textStrongOf(context),
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          color: CdbColors.panelOf(context),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: CdbColors.lineOf(context)),
+        ),
+        child: Icon(
+          Icons.menu_rounded,
+          color: CdbColors.brandIntense,
+          size: 22,
+        ),
+      ),
     );
   }
 
@@ -659,7 +796,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
           fit: FlexFit.tight,
           child: Align(
             alignment: Alignment.centerLeft,
-            child: _profileChip(context),
+            child: KeyedSubtree(
+              key: _guideProfileKey,
+              child: _profileChip(context),
+            ),
           ),
         ),
         const SizedBox(width: 10),
@@ -973,6 +1113,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   }
 
                   return Material(
+                    key: _guideRegisterKey,
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(999),
@@ -1053,70 +1194,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       color: CdbColors.lineOf(context),
                                     ),
                                   ),
-                                  child: TabBar(
-                                    indicator: BoxDecoration(
-                                      color: CdbColors.violetDark,
-                                      borderRadius: BorderRadius.circular(12),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: CdbColors.brand.withValues(
-                                            alpha: 0.16,
+                                  child: Row(
+                                    children: [
+                                      _modulesMenuButton(text),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: TabBar(
+                                          indicator: BoxDecoration(
+                                            color: CdbColors.violetDark,
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: CdbColors.brand
+                                                    .withValues(alpha: 0.16),
+                                                blurRadius: 10,
+                                                offset: const Offset(0, 4),
+                                              ),
+                                            ],
                                           ),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ],
-                                    ),
-                                    indicatorSize: TabBarIndicatorSize.tab,
-                                    labelColor: CdbColors.white,
-                                    unselectedLabelColor:
-                                        CdbColors.brandIntense,
-                                    labelStyle: const TextStyle(
-                                      fontWeight: FontWeight.w900,
-                                      fontSize: 13,
-                                    ),
-                                    unselectedLabelStyle: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                    ),
-                                    dividerColor: Colors.transparent,
-                                    tabs: [
-                                      Tab(
-                                        child: Text(
-                                          text.summary,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      Tab(
-                                        child: Text(
-                                          text.income,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      Tab(
-                                        child: Text(
-                                          text.expenses,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      Tab(
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Flexible(
+                                          indicatorSize:
+                                              TabBarIndicatorSize.tab,
+                                          labelColor: CdbColors.white,
+                                          unselectedLabelColor:
+                                              CdbColors.brandIntense,
+                                          labelStyle: const TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            fontSize: 13,
+                                          ),
+                                          unselectedLabelStyle: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                          ),
+                                          dividerColor: Colors.transparent,
+                                          tabs: [
+                                            Tab(
                                               child: Text(
-                                                text.agenda,
+                                                text.summary,
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                            const SizedBox(width: 4),
-                                            _plusBadge(context, compact: true),
+                                            Tab(
+                                              child: Text(
+                                                text.income,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Tab(
+                                              child: Text(
+                                                text.expenses,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            Tab(
+                                              child: KeyedSubtree(
+                                                key: _guideAgendaKey,
+                                                child: Text(
+                                                  text.agenda,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                              ),
+                                            ),
                                           ],
                                         ),
                                       ),
@@ -1129,6 +1273,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     children: [
                                       _ResumenTab(
                                         selectedMonth: _selectedMonth,
+                                        summaryKey: _guideSummaryKey,
+                                        savingsKey: _guideSavingsKey,
                                       ),
                                       _IngresosTab(
                                         dateView: _dateView,
@@ -1140,14 +1286,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                         selectedDay: _activeDay,
                                         selectedMonth: _selectedMonth,
                                       ),
-                                      _canUseFeature(context, AppFeature.agenda)
-                                          ? _AgendaTab(
-                                              onFinancialDaySelected:
-                                                  _selectAgendaFinancialDay,
-                                            )
-                                          : const _PlusLockedPane(
-                                              feature: AppFeature.agenda,
-                                            ),
+                                      _AgendaTab(
+                                        onFinancialDaySelected:
+                                            _selectAgendaFinancialDay,
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -1161,6 +1303,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   if (_showQuickGuide)
                     _QuickGuideOverlay(
                       step: _quickGuideStep,
+                      targetKeys: {
+                        _GuideMarkerSlot.profile: _guideProfileKey,
+                        _GuideMarkerSlot.register: _guideRegisterKey,
+                        _GuideMarkerSlot.summary: _guideSummaryKey,
+                        _GuideMarkerSlot.savings: _guideSavingsKey,
+                        _GuideMarkerSlot.agenda: _guideAgendaKey,
+                      },
                       onSkip: _finishQuickGuide,
                       onNext: () => _advanceQuickGuide(tabController),
                     ),
@@ -1174,27 +1323,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 }
 
-class _QuickGuideOverlay extends StatelessWidget {
+class _QuickGuideOverlay extends StatefulWidget {
   static const stepCount = 5;
 
   final int step;
+  final Map<_GuideMarkerSlot, GlobalKey> targetKeys;
   final VoidCallback onSkip;
   final VoidCallback onNext;
 
   const _QuickGuideOverlay({
     required this.step,
+    required this.targetKeys,
     required this.onSkip,
     required this.onNext,
   });
 
   @override
+  State<_QuickGuideOverlay> createState() => _QuickGuideOverlayState();
+}
+
+class _QuickGuideOverlayState extends State<_QuickGuideOverlay> {
+  int _trackingFrames = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _trackTargetMotion();
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuickGuideOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.step != widget.step) {
+      _trackTargetMotion();
+    }
+  }
+
+  void _trackTargetMotion() {
+    _trackingFrames = 24;
+    WidgetsBinding.instance.addPostFrameCallback(_refreshWhileTargetMoves);
+  }
+
+  void _refreshWhileTargetMoves(Duration _) {
+    if (!mounted || _trackingFrames <= 0) return;
+    _trackingFrames -= 1;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback(_refreshWhileTargetMoves);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final isEnglish = AppText.of(context).english;
-    final data = _QuickGuideStepData.forStep(step, isEnglish);
+    final data = _QuickGuideStepData.forStep(widget.step, isEnglish);
     final size = MediaQuery.sizeOf(context);
     final isCompact = size.width < 430;
     final bubbleWidth = isCompact ? size.width - 32 : 360.0;
-    final marker = _markerRect(size, data.markerSlot, isCompact);
+    final marker = _targetRect(context, size, data.markerSlot, isCompact);
     final bubbleLeft = _bubbleLeft(size.width, bubbleWidth, data.alignment);
     final bubbleTop = _bubbleTop(
       size.height,
@@ -1202,7 +1386,7 @@ class _QuickGuideOverlay extends StatelessWidget {
       data.placement,
       isCompact,
     );
-    final isLast = step == stepCount - 1;
+    final isLast = widget.step == _QuickGuideOverlay.stepCount - 1;
 
     return Positioned.fill(
       child: Material(
@@ -1212,40 +1396,7 @@ class _QuickGuideOverlay extends StatelessWidget {
             Positioned.fill(
               child: Container(color: CdbColors.black.withValues(alpha: 0.14)),
             ),
-            Positioned.fromRect(
-              rect: marker,
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: CdbColors.accentPink.withValues(alpha: 0.07),
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: CdbColors.accentPink.withValues(alpha: 0.18),
-                        blurRadius: 44,
-                        spreadRadius: 14,
-                      ),
-                      BoxShadow(
-                        color: CdbColors.white.withValues(alpha: 0.12),
-                        blurRadius: 20,
-                        spreadRadius: -6,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: marker.deflate(isCompact ? 8 : 10),
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: CdbColors.white.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-              ),
-            ),
+            _GuideTargetHalo(rect: marker),
             Positioned(
               left: bubbleLeft,
               top: bubbleTop,
@@ -1254,14 +1405,14 @@ class _QuickGuideOverlay extends StatelessWidget {
                 icon: data.icon,
                 title: data.title,
                 message: data.message,
-                step: step,
-                totalSteps: stepCount,
+                step: widget.step,
+                totalSteps: _QuickGuideOverlay.stepCount,
                 nextLabel: isLast
                     ? (isEnglish ? 'Done' : 'Listo')
                     : (isEnglish ? 'Next' : 'Siguiente'),
                 skipLabel: isEnglish ? 'Skip' : 'Saltar',
-                onNext: onNext,
-                onSkip: onSkip,
+                onNext: widget.onNext,
+                onSkip: widget.onSkip,
               ),
             ),
           ],
@@ -1270,81 +1421,202 @@ class _QuickGuideOverlay extends StatelessWidget {
     );
   }
 
-  double _bubbleLeft(double width, double bubbleWidth, _GuideAlignment align) {
-    const margin = 16.0;
-    return switch (align) {
-      _GuideAlignment.left => margin,
-      _GuideAlignment.right => width - bubbleWidth - margin,
-      _GuideAlignment.center => (width - bubbleWidth) / 2,
-    };
-  }
-
-  double _bubbleTop(
-    double height,
-    Rect marker,
-    _GuideBubblePlacement placement,
+  Rect _targetRect(
+    BuildContext context,
+    Size size,
+    _GuideMarkerSlot slot,
     bool isCompact,
   ) {
-    final bubbleHeight = isCompact ? 178.0 : 166.0;
-    const margin = 16.0;
-    const gap = 14.0;
+    final fallback = _fallbackMarkerRect(size, slot, isCompact);
+    final targetContext = widget.targetKeys[slot]?.currentContext;
+    final targetBox = targetContext?.findRenderObject();
+    final overlayBox = context.findRenderObject();
 
-    double placeAbove() => marker.top - bubbleHeight - gap;
-    double placeBelow() => marker.bottom + gap;
+    if (targetBox is! RenderBox ||
+        overlayBox is! RenderBox ||
+        !targetBox.hasSize ||
+        !overlayBox.hasSize) {
+      return fallback;
+    }
 
-    final preferred = switch (placement) {
-      _GuideBubblePlacement.above => placeAbove(),
-      _GuideBubblePlacement.below => placeBelow(),
+    final topLeft = overlayBox.globalToLocal(
+      targetBox.localToGlobal(Offset.zero),
+    );
+    final targetSize = targetBox.size;
+    final horizontalPadding = switch (slot) {
+      _GuideMarkerSlot.register => 10.0,
+      _GuideMarkerSlot.agenda => 8.0,
+      _ => 12.0,
+    };
+    final verticalPadding = switch (slot) {
+      _GuideMarkerSlot.register => 8.0,
+      _GuideMarkerSlot.agenda => 10.0,
+      _ => 12.0,
+    };
+    final minWidth = switch (slot) {
+      _GuideMarkerSlot.agenda => 72.0,
+      _GuideMarkerSlot.profile => 128.0,
+      _ => 96.0,
+    };
+    final minHeight = switch (slot) {
+      _GuideMarkerSlot.agenda => 46.0,
+      _ => 58.0,
     };
 
-    final fallback = switch (placement) {
-      _GuideBubblePlacement.above => placeBelow(),
-      _GuideBubblePlacement.below => placeAbove(),
-    };
+    final targetRect = Rect.fromCenter(
+      center: topLeft + Offset(targetSize.width / 2, targetSize.height / 2),
+      width: targetSize.width < minWidth ? minWidth : targetSize.width,
+      height: targetSize.height < minHeight ? minHeight : targetSize.height,
+    );
+    final highlighted = Rect.fromLTRB(
+      targetRect.left - horizontalPadding,
+      targetRect.top - verticalPadding,
+      targetRect.right + horizontalPadding,
+      targetRect.bottom + verticalPadding,
+    );
 
-    final top =
-        preferred >= margin && preferred + bubbleHeight <= height - margin
-        ? preferred
-        : fallback;
-    return top.clamp(margin, height - bubbleHeight - margin);
+    return _clampRect(highlighted, size);
   }
 
-  Rect _markerRect(Size size, _GuideMarkerSlot slot, bool isCompact) {
-    final width = size.width;
-    final height = size.height;
-    return switch (slot) {
-      _GuideMarkerSlot.profile => Rect.fromLTWH(
-        18,
-        isCompact ? 44 : 48,
-        isCompact ? width * 0.50 : width * 0.40,
-        54,
-      ),
-      _GuideMarkerSlot.register => Rect.fromLTWH(
-        width - (isCompact ? 150 : 164),
-        height - 98,
-        isCompact ? 130 : 144,
-        56,
-      ),
-      _GuideMarkerSlot.summary => Rect.fromLTWH(
-        32,
-        isCompact ? 220 : 232,
-        width - 64,
-        isCompact ? 94 : 104,
-      ),
-      _GuideMarkerSlot.savings => Rect.fromLTWH(
-        36,
-        isCompact ? 322 : 344,
-        width - 72,
-        isCompact ? 82 : 92,
-      ),
-      _GuideMarkerSlot.agenda => Rect.fromLTWH(
-        width * 0.735,
-        isCompact ? 150 : 162,
-        width * 0.20,
-        46,
-      ),
-    };
+  Rect _clampRect(Rect rect, Size size) {
+    const edge = 12.0;
+    final maxWidth = (size.width - edge * 2).clamp(1.0, double.infinity);
+    final maxHeight = (size.height - edge * 2).clamp(1.0, double.infinity);
+    final width = rect.width.clamp(1.0, maxWidth);
+    final height = rect.height.clamp(1.0, maxHeight);
+    final left = rect.left.clamp(edge, size.width - width - edge);
+    final top = rect.top.clamp(edge, size.height - height - edge);
+    return Rect.fromLTWH(left, top, width, height);
   }
+}
+
+class _GuideTargetHalo extends StatelessWidget {
+  final Rect rect;
+
+  const _GuideTargetHalo({required this.rect});
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(rect.height < 64 ? 18 : 22);
+
+    return Stack(
+      children: [
+        Positioned.fromRect(
+          rect: rect,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: CdbColors.accentPink.withValues(alpha: 0.08),
+                borderRadius: radius,
+                border: Border.all(
+                  color: CdbColors.accentPink.withValues(alpha: 0.72),
+                  width: 2,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: CdbColors.accentPink.withValues(alpha: 0.22),
+                    blurRadius: 42,
+                    spreadRadius: 12,
+                  ),
+                  BoxShadow(
+                    color: CdbColors.white.withValues(alpha: 0.14),
+                    blurRadius: 18,
+                    spreadRadius: -5,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: rect.deflate(7),
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: CdbColors.white.withValues(alpha: 0.08),
+                borderRadius: radius,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+double _bubbleLeft(double width, double bubbleWidth, _GuideAlignment align) {
+  const margin = 16.0;
+  return switch (align) {
+    _GuideAlignment.left => margin,
+    _GuideAlignment.right => width - bubbleWidth - margin,
+    _GuideAlignment.center => (width - bubbleWidth) / 2,
+  };
+}
+
+double _bubbleTop(
+  double height,
+  Rect marker,
+  _GuideBubblePlacement placement,
+  bool isCompact,
+) {
+  final bubbleHeight = isCompact ? 178.0 : 166.0;
+  const margin = 16.0;
+  const gap = 14.0;
+
+  double placeAbove() => marker.top - bubbleHeight - gap;
+  double placeBelow() => marker.bottom + gap;
+
+  final preferred = switch (placement) {
+    _GuideBubblePlacement.above => placeAbove(),
+    _GuideBubblePlacement.below => placeBelow(),
+  };
+
+  final fallback = switch (placement) {
+    _GuideBubblePlacement.above => placeBelow(),
+    _GuideBubblePlacement.below => placeAbove(),
+  };
+
+  final top = preferred >= margin && preferred + bubbleHeight <= height - margin
+      ? preferred
+      : fallback;
+  return top.clamp(margin, height - bubbleHeight - margin);
+}
+
+Rect _fallbackMarkerRect(Size size, _GuideMarkerSlot slot, bool isCompact) {
+  final width = size.width;
+  final height = size.height;
+  return switch (slot) {
+    _GuideMarkerSlot.profile => Rect.fromLTWH(
+      18,
+      isCompact ? 44 : 48,
+      isCompact ? width * 0.50 : width * 0.40,
+      54,
+    ),
+    _GuideMarkerSlot.register => Rect.fromLTWH(
+      width - (isCompact ? 150 : 164),
+      height - 98,
+      isCompact ? 130 : 144,
+      56,
+    ),
+    _GuideMarkerSlot.summary => Rect.fromLTWH(
+      32,
+      isCompact ? 220 : 232,
+      width - 64,
+      isCompact ? 94 : 104,
+    ),
+    _GuideMarkerSlot.savings => Rect.fromLTWH(
+      36,
+      isCompact ? 322 : 344,
+      width - 72,
+      isCompact ? 82 : 92,
+    ),
+    _GuideMarkerSlot.agenda => Rect.fromLTWH(
+      width * 0.735,
+      isCompact ? 150 : 162,
+      width * 0.20,
+      46,
+    ),
+  };
 }
 
 class _QuickGuideBubble extends StatelessWidget {
@@ -1497,8 +1769,8 @@ class _QuickGuideStepData {
         icon: Icons.add_circle,
         title: isEnglish ? 'Register money movements' : 'Registra movimientos',
         message: isEnglish
-            ? 'Register income, expenses, credit expenses and receivable accounts from here.'
-            : 'Registra ingresos, gastos, gastos a credito y cuentas por cobrar desde aqui.',
+            ? 'Register income, expenses and receivable accounts from here. Sales live in the modules menu.'
+            : 'Registra ingresos, gastos y cuentas por cobrar desde aqui. Ventas vive en el menu de modulos.',
         alignment: _GuideAlignment.right,
         placement: _GuideBubblePlacement.above,
         markerSlot: _GuideMarkerSlot.register,
@@ -1539,8 +1811,14 @@ class _QuickGuideStepData {
 
 class _ResumenTab extends StatelessWidget {
   final DateTime selectedMonth;
+  final GlobalKey summaryKey;
+  final GlobalKey savingsKey;
 
-  const _ResumenTab({required this.selectedMonth});
+  const _ResumenTab({
+    required this.selectedMonth,
+    required this.summaryKey,
+    required this.savingsKey,
+  });
 
   static final Uri _websiteUri = Uri.parse('https://eslaclave-web.web.app/');
 
@@ -1551,6 +1829,7 @@ class _ResumenTab extends StatelessWidget {
       mode: LaunchMode.externalApplication,
     );
 
+    if (!context.mounted) return;
     if (!opened) {
       _showCdbNotice(
         context,
@@ -1572,29 +1851,32 @@ class _ResumenTab extends StatelessWidget {
     final canUseSavings = _canUseFeature(context, AppFeature.savings);
     return ListView(
       children: [
-        ResumenActionCard(
-          titulo: text.receivable,
-          subtitle: text.pendingToReceive,
-          monto: canUseReceivables
-              ? cdbFormatMoney(store.totalReceivablePending)
-              : '',
-          color: CdbColors.income,
-          icon: Icons.trending_up,
-          isPlus: true,
-          onTap: () {
-            _guardPlusFeature(
-              context,
-              AppFeature.receivables,
-              () => Navigator.push(
+        KeyedSubtree(
+          key: summaryKey,
+          child: ResumenActionCard(
+            titulo: text.receivable,
+            subtitle: text.pendingToReceive,
+            monto: canUseReceivables
+                ? cdbFormatMoney(store.totalReceivablePending)
+                : '',
+            color: CdbColors.income,
+            icon: Icons.trending_up,
+            isPlus: true,
+            onTap: () {
+              _guardPlusFeature(
                 context,
-                MaterialPageRoute(
-                  builder: (_) => const MovementsDetailScreen(
-                    type: MovementDetailType.porCobrar,
+                AppFeature.receivables,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MovementsDetailScreen(
+                      type: MovementDetailType.porCobrar,
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
         const SizedBox(height: 16),
         ResumenActionCard(
@@ -1615,23 +1897,26 @@ class _ResumenTab extends StatelessWidget {
           },
         ),
         const SizedBox(height: 16),
-        ResumenActionCard(
-          titulo: text.savings,
-          subtitle: text.goalsAndProgress,
-          monto: canUseSavings ? cdbFormatMoney(store.totalSaved) : '',
-          color: CdbColors.savings,
-          icon: Icons.savings,
-          isPlus: true,
-          onTap: () {
-            _guardPlusFeature(
-              context,
-              AppFeature.savings,
-              () => Navigator.push(
+        KeyedSubtree(
+          key: savingsKey,
+          child: ResumenActionCard(
+            titulo: text.savings,
+            subtitle: text.goalsAndProgress,
+            monto: canUseSavings ? cdbFormatMoney(store.totalSaved) : '',
+            color: CdbColors.savings,
+            icon: Icons.savings,
+            isPlus: true,
+            onTap: () {
+              _guardPlusFeature(
                 context,
-                MaterialPageRoute(builder: (_) => const SavingsPlansScreen()),
-              ),
-            );
-          },
+                AppFeature.savings,
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SavingsPlansScreen()),
+                ),
+              );
+            },
+          ),
         ),
         const SizedBox(height: 16),
         Row(
@@ -2145,7 +2430,11 @@ class _IngresosTab extends StatelessWidget {
         : '${text.selectedDay}: ${_fmtDate(selectedDay)}';
 
     final dayIncome = dayItems
-        .where((e) => e.type == MovementType.incomeDaily)
+        .where(
+          (e) =>
+              e.type == MovementType.saleCash ||
+              e.type == MovementType.incomeDaily,
+        )
         .fold<double>(0, (sum, e) => sum + e.amount);
 
     final otherIncome = dayItems

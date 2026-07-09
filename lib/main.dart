@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'features/auth/app_lock_gate.dart';
@@ -9,7 +10,11 @@ import 'state/app_store.dart';
 import 'utils/app_colors.dart';
 import 'utils/app_notice.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(_systemUiOverlayStyle(Brightness.light));
+
   runApp(
     MultiProvider(
       providers: [
@@ -37,6 +42,13 @@ class CuentasDeBolsilloApp extends StatelessWidget {
           theme: _buildTheme(Brightness.light),
           darkTheme: _buildTheme(Brightness.dark),
           themeMode: _themeModeFromProfile(store.profile.themeMode),
+          builder: (context, child) {
+            final brightness = Theme.of(context).brightness;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: _systemUiOverlayStyle(brightness),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: Consumer<AppStore>(
             builder: (context, store, _) {
               if (!store.isInitialized) {
@@ -136,6 +148,22 @@ class CuentasDeBolsilloApp extends StatelessWidget {
       ),
     );
   }
+}
+
+SystemUiOverlayStyle _systemUiOverlayStyle(Brightness brightness) {
+  final isDark = brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+    systemNavigationBarIconBrightness: isDark
+        ? Brightness.light
+        : Brightness.dark,
+    systemStatusBarContrastEnforced: false,
+    systemNavigationBarContrastEnforced: false,
+  );
 }
 
 class _BootstrapScreen extends StatelessWidget {

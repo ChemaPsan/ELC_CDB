@@ -44,6 +44,7 @@ CDB resuelve esto con una experiencia enfocada en operación diaria, control por
 ### Casos de uso frecuentes
 
 - Registrar ventas del día.
+- Registrar ventas de contado o a crédito.
 - Registrar otros ingresos.
 - Registrar gastos de contado.
 - Registrar gastos a crédito.
@@ -128,6 +129,7 @@ Esto permite que el usuario vea operación diaria sin perder la lectura mensual.
 
 La app permite registrar:
 
+- Ventas de contado desde el módulo Ventas.
 - Ingresos del día.
 - Otros ingresos.
 
@@ -146,6 +148,26 @@ Los ingresos alimentan:
 - Utilidad del mes.
 - Utilidad histórica.
 - Estados de cuenta.
+
+### 5.3.1 Registro de ventas
+
+La app permite registrar ventas desde un módulo dedicado.
+
+Cada venta incluye:
+
+- Monto.
+- Detalle o concepto opcional.
+- Cliente opcional para ventas de contado.
+- Cliente obligatorio solo para ventas a crédito, porque se requiere identificar la cuenta por cobrar.
+- Fecha de venta.
+- Fecha de próximo cobro y parcialidades cuando la venta es a crédito.
+
+Reglas clave:
+
+- Una venta de contado se registra como ingreso real.
+- Una venta a crédito crea una cuenta por cobrar.
+- Una venta a crédito no infla ingresos hasta que se registre el cobro.
+- Los estados de cuenta muestran un detalle específico de ventas del periodo.
 
 ### 5.4 Otros ingresos y cobros
 
