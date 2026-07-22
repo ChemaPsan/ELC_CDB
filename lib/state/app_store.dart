@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../data/database/local_storage_service.dart';
 import '../models/calendar_record.dart';
+import '../models/catalog_item_record.dart';
 import '../models/debt_record.dart';
 import '../models/movement_record.dart';
 import '../models/profile_settings.dart';
@@ -77,6 +78,7 @@ class AppStore extends ChangeNotifier {
   final List<CalendarEventRecord> _calendarEvents = [];
   final List<CalendarNoteRecord> _calendarNotes = [];
   final List<CalendarChecklistRecord> _calendarChecklists = [];
+  final List<CatalogItemRecord> _catalogItems = [];
 
   bool _isInitialized = false;
   bool _isSaving = false;
@@ -100,6 +102,7 @@ class AppStore extends ChangeNotifier {
       List.unmodifiable(_calendarNotes);
   List<CalendarChecklistRecord> get calendarChecklists =>
       List.unmodifiable(_calendarChecklists);
+  List<CatalogItemRecord> get catalogItems => List.unmodifiable(_catalogItems);
   ProfileSettings get profile => _profile;
 
   void _setProfile(ProfileSettings profile) {
@@ -252,6 +255,9 @@ class AppStore extends ChangeNotifier {
     _calendarChecklists
       ..clear()
       ..addAll(state.calendarChecklists);
+    _catalogItems
+      ..clear()
+      ..addAll(state.catalogItems);
     _setProfile(state.profile);
 
     _isInitialized = true;
@@ -270,6 +276,7 @@ class AppStore extends ChangeNotifier {
       calendarEvents: _calendarEvents,
       calendarNotes: _calendarNotes,
       calendarChecklists: _calendarChecklists,
+      catalogItems: _catalogItems,
       profile: _profile,
     );
 
@@ -288,6 +295,7 @@ class AppStore extends ChangeNotifier {
       calendarChecklists: List<CalendarChecklistRecord>.from(
         _calendarChecklists,
       ),
+      catalogItems: List<CatalogItemRecord>.from(_catalogItems),
       profile: _profile,
     );
   }
@@ -311,6 +319,9 @@ class AppStore extends ChangeNotifier {
     _calendarChecklists
       ..clear()
       ..addAll(state.calendarChecklists);
+    _catalogItems
+      ..clear()
+      ..addAll(state.catalogItems);
     _setProfile(state.profile);
 
     notifyListeners();
@@ -507,6 +518,107 @@ class AppStore extends ChangeNotifier {
         date: date,
       ),
     );
+    notifyListeners();
+    await _persist();
+  }
+
+  List<CatalogItemRecord> catalogItemsSorted({bool activeOnly = false}) {
+    final list = _catalogItems
+        .where((item) => !activeOnly || item.isActive)
+        .toList();
+    list.sort((a, b) {
+      if (a.isActive != b.isActive) {
+        return a.isActive ? -1 : 1;
+      }
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return list;
+  }
+
+  int get activeCatalogItemCount =>
+      _catalogItems.where((item) => item.isActive).length;
+
+  int get catalogProductCount => _catalogItems
+      .where((item) => item.type == CatalogItemType.product && item.isActive)
+      .length;
+
+  int get catalogServiceCount => _catalogItems
+      .where((item) => item.type == CatalogItemType.service && item.isActive)
+      .length;
+
+  Future<void> createCatalogItem({
+    required CatalogItemType type,
+    required String name,
+    required double price,
+    String description = '',
+    String unit = '',
+    bool isActive = true,
+    String? imagePath,
+  }) async {
+    final now = DateTime.now();
+    _catalogItems.add(
+      CatalogItemRecord(
+        id: _id(),
+        type: type,
+        name: name.trim(),
+        price: price,
+        description: description.trim(),
+        unit: unit.trim(),
+        isActive: isActive,
+        createdAt: now,
+        updatedAt: now,
+        imagePath: imagePath,
+      ),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> updateCatalogItem({
+    required String itemId,
+    required CatalogItemType type,
+    required String name,
+    required double price,
+    String description = '',
+    String unit = '',
+    required bool isActive,
+    String? imagePath,
+  }) async {
+    final index = _catalogItems.indexWhere((item) => item.id == itemId);
+    if (index == -1) return;
+
+    _catalogItems[index] = _catalogItems[index].copyWith(
+      type: type,
+      name: name.trim(),
+      price: price,
+      description: description.trim(),
+      unit: unit.trim(),
+      isActive: isActive,
+      updatedAt: DateTime.now(),
+      imagePath: imagePath,
+      clearImagePath: imagePath == null,
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> setCatalogItemActive({
+    required String itemId,
+    required bool isActive,
+  }) async {
+    final index = _catalogItems.indexWhere((item) => item.id == itemId);
+    if (index == -1) return;
+
+    _catalogItems[index] = _catalogItems[index].copyWith(
+      isActive: isActive,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> deleteCatalogItem(String itemId) async {
+    _catalogItems.removeWhere((item) => item.id == itemId);
     notifyListeners();
     await _persist();
   }

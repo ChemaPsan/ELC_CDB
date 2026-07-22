@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../state/app_store.dart';
 import '../../models/debt_record.dart';
 import '../../models/calendar_record.dart';
+import '../../models/catalog_item_record.dart';
 import 'widgets/line_item.dart';
 import 'widgets/resumen_card.dart';
 import '../../models/movement_record.dart';
@@ -16,16 +17,19 @@ import '../../models/profile_settings.dart';
 import '../../models/savings_plan_record.dart';
 import '../../models/statement_report.dart';
 import '../../services/backup_transfer_service.dart';
+import '../../services/catalog_image_service.dart';
 import '../../services/entitlement_service.dart';
 import '../../utils/app_text.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_notice.dart';
 import '../../utils/money_format.dart';
+import 'catalog_pdf_service.dart';
 import 'statement_excel_service.dart';
 import 'statement_pdf_service.dart';
 
 part 'dashboard_details_part.dart';
 part 'dashboard_movements_part.dart';
+part 'dashboard_catalog_part.dart';
 part 'dashboard_sales_part.dart';
 part 'dashboard_monthly_part.dart';
 part 'dashboard_savings_part.dart';
@@ -126,6 +130,7 @@ String _featureTitle(AppText text, AppFeature feature) {
     AppFeature.savings => text.savings,
     AppFeature.receivables => text.receivable,
     AppFeature.sales => text.sales,
+    AppFeature.catalog => text.catalog,
     AppFeature.statements => text.statements,
     AppFeature.backup => text.backupAndTransfer,
   };
@@ -137,6 +142,7 @@ IconData _featureIcon(AppFeature feature) {
     AppFeature.savings => Icons.savings,
     AppFeature.receivables => Icons.trending_up,
     AppFeature.sales => Icons.point_of_sale,
+    AppFeature.catalog => Icons.inventory_2_outlined,
     AppFeature.statements => Icons.description_outlined,
     AppFeature.backup => Icons.enhanced_encryption_outlined,
   };
@@ -156,6 +162,7 @@ class _PlusUnlockSheet extends StatelessWidget {
       (AppFeature.savings, text.plusBenefitSavings),
       (AppFeature.receivables, text.plusBenefitReceivables),
       (AppFeature.sales, text.plusBenefitSales),
+      (AppFeature.catalog, text.plusBenefitCatalog),
       (AppFeature.statements, text.plusBenefitStatements),
       (AppFeature.backup, text.plusBenefitBackup),
     ];
@@ -519,6 +526,29 @@ class _PlusLockedPane extends StatelessWidget {
   }
 }
 
+class _PlusLockedScaffold extends StatelessWidget {
+  final AppFeature feature;
+
+  const _PlusLockedScaffold({required this.feature});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = AppText.of(context);
+    return Scaffold(
+      backgroundColor: CdbColors.pageOf(context),
+      appBar: AppBar(
+        backgroundColor: CdbColors.violetDark,
+        elevation: 0,
+        title: Text(_featureTitle(text, feature)),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(_cdbPagePadding(context)),
+        child: Center(child: _PlusLockedPane(feature: feature)),
+      ),
+    );
+  }
+}
+
 Widget _cdbResponsiveActions({
   required List<Widget> children,
   double breakpoint = 380,
@@ -551,7 +581,7 @@ Widget _cdbResponsiveActions({
 
 enum _DashboardDateView { today, day, month }
 
-enum _DashboardModuleShortcut { sales }
+enum _DashboardModuleShortcut { sales, catalog }
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -676,6 +706,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _openCatalogScreen(BuildContext context) {
+    _guardPlusFeature(
+      context,
+      AppFeature.catalog,
+      () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const _CatalogScreen()),
+      ),
+    );
+  }
+
   Widget _modulesMenuButton(AppText text) {
     return PopupMenuButton<_DashboardModuleShortcut>(
       tooltip: text.moreModules,
@@ -691,6 +732,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         switch (value) {
           case _DashboardModuleShortcut.sales:
             _openSalesScreen(context);
+            break;
+          case _DashboardModuleShortcut.catalog:
+            _openCatalogScreen(context);
             break;
         }
       },
@@ -736,6 +780,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+        PopupMenuItem(
+          value: _DashboardModuleShortcut.catalog,
+          padding: const EdgeInsets.all(8),
+          child: _ModuleMenuItem(
+            icon: Icons.inventory_2_outlined,
+            label: text.catalog,
+            isPlus: !_canUseFeature(context, AppFeature.catalog),
           ),
         ),
       ],

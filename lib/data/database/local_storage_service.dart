@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/debt_record.dart';
 import '../../models/calendar_record.dart';
+import '../../models/catalog_item_record.dart';
 import '../../models/movement_record.dart';
 import '../../models/profile_settings.dart';
 import '../../models/savings_plan_record.dart';
@@ -15,6 +16,7 @@ class PersistedAppState {
   final List<CalendarEventRecord> calendarEvents;
   final List<CalendarNoteRecord> calendarNotes;
   final List<CalendarChecklistRecord> calendarChecklists;
+  final List<CatalogItemRecord> catalogItems;
   final ProfileSettings profile;
 
   const PersistedAppState({
@@ -24,6 +26,7 @@ class PersistedAppState {
     required this.calendarEvents,
     required this.calendarNotes,
     required this.calendarChecklists,
+    required this.catalogItems,
     required this.profile,
   });
 
@@ -36,6 +39,7 @@ class PersistedAppState {
     'calendarChecklists': calendarChecklists
         .map((item) => item.toJson())
         .toList(),
+    'catalogItems': catalogItems.map((item) => item.toJson()).toList(),
     'profile': profile.toJson(),
   };
 
@@ -49,6 +53,7 @@ class PersistedAppState {
         json['calendarNotes'] as List<dynamic>? ?? const [];
     final calendarChecklistItems =
         json['calendarChecklists'] as List<dynamic>? ?? const [];
+    final catalogItems = json['catalogItems'] as List<dynamic>? ?? const [];
     final profileJson = json['profile'] as Map<String, dynamic>?;
 
     return PersistedAppState(
@@ -92,6 +97,13 @@ class PersistedAppState {
             ),
           )
           .toList(),
+      catalogItems: catalogItems
+          .map(
+            (item) => CatalogItemRecord.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList(),
       profile: profileJson == null
           ? ProfileSettings(
               name: ProfileSettings.defaultName,
@@ -111,6 +123,7 @@ class LocalStorageService {
   static const _calendarEventsKey = 'cdb_calendar_events_v1';
   static const _calendarNotesKey = 'cdb_calendar_notes_v1';
   static const _calendarChecklistsKey = 'cdb_calendar_checklists_v1';
+  static const _catalogItemsKey = 'cdb_catalog_items_v1';
   static const _profileKey = 'cdb_profile_v1';
 
   Future<PersistedAppState> loadState() async {
@@ -140,6 +153,10 @@ class LocalStorageService {
       prefs.getString(_calendarChecklistsKey),
     ).map((item) => CalendarChecklistRecord.fromJson(item)).toList();
 
+    final catalogItems = _decodeList(
+      prefs.getString(_catalogItemsKey),
+    ).map((item) => CatalogItemRecord.fromJson(item)).toList();
+
     final profileRaw = prefs.getString(_profileKey);
     final profile = profileRaw == null || profileRaw.isEmpty
         ? ProfileSettings(
@@ -159,6 +176,7 @@ class LocalStorageService {
       calendarEvents: calendarEventItems,
       calendarNotes: calendarNoteItems,
       calendarChecklists: calendarChecklistItems,
+      catalogItems: catalogItems,
       profile: profile,
     );
   }
@@ -170,6 +188,7 @@ class LocalStorageService {
     required List<CalendarEventRecord> calendarEvents,
     required List<CalendarNoteRecord> calendarNotes,
     required List<CalendarChecklistRecord> calendarChecklists,
+    required List<CatalogItemRecord> catalogItems,
     required ProfileSettings profile,
   }) async {
     final prefs = await SharedPreferences.getInstance();
@@ -198,6 +217,10 @@ class LocalStorageService {
       prefs.setString(
         _calendarChecklistsKey,
         jsonEncode(calendarChecklists.map((e) => e.toJson()).toList()),
+      ),
+      prefs.setString(
+        _catalogItemsKey,
+        jsonEncode(catalogItems.map((e) => e.toJson()).toList()),
       ),
       prefs.setString(_profileKey, jsonEncode(profile.toJson())),
     ]);

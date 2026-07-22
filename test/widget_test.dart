@@ -1,5 +1,6 @@
 import 'package:cuentas_de_bolsillo/data/database/local_storage_service.dart';
 import 'package:cuentas_de_bolsillo/models/calendar_record.dart';
+import 'package:cuentas_de_bolsillo/models/catalog_item_record.dart';
 import 'package:cuentas_de_bolsillo/models/debt_record.dart';
 import 'package:cuentas_de_bolsillo/models/movement_record.dart';
 import 'package:cuentas_de_bolsillo/models/profile_settings.dart';
@@ -26,6 +27,7 @@ class _FakeStorageService extends LocalStorageService {
     required List<CalendarEventRecord> calendarEvents,
     required List<CalendarNoteRecord> calendarNotes,
     required List<CalendarChecklistRecord> calendarChecklists,
+    required List<CatalogItemRecord> catalogItems,
     required ProfileSettings profile,
   }) async {
     _state = PersistedAppState(
@@ -37,6 +39,7 @@ class _FakeStorageService extends LocalStorageService {
       calendarChecklists: List<CalendarChecklistRecord>.from(
         calendarChecklists,
       ),
+      catalogItems: List<CatalogItemRecord>.from(catalogItems),
       profile: profile,
     );
   }
@@ -50,6 +53,7 @@ PersistedAppState _emptyState() {
     calendarEvents: const [],
     calendarNotes: const [],
     calendarChecklists: const [],
+    catalogItems: const [],
     profile: ProfileSettings(
       name: ProfileSettings.defaultName,
       language: 'Espa\u00f1ol',
@@ -251,6 +255,43 @@ void main() {
     expect(store.incomeItemsForMonth(DateTime(2026, 4, 1)), hasLength(2));
     expect(store.expenseItemsForMonth(DateTime(2026, 4, 1)), isEmpty);
     expect(store.expenseItemsForMonth(DateTime(2026, 5, 1)), hasLength(1));
+  });
+
+  test('catalog items persist through exported app state', () async {
+    final storage = _FakeStorageService(_emptyState());
+    final store = AppStore(storage: storage);
+    await _waitForInit(store);
+
+    await store.createCatalogItem(
+      type: CatalogItemType.product,
+      name: 'Café molido',
+      price: 120,
+      description: 'Bolsa de 500g',
+      unit: 'bolsa',
+    );
+    await store.createCatalogItem(
+      type: CatalogItemType.service,
+      name: 'Instalación',
+      price: 350,
+      isActive: false,
+    );
+
+    final exported = store.exportState();
+
+    expect(exported.catalogItems, hasLength(2));
+    expect(store.catalogProductCount, 1);
+    expect(store.catalogServiceCount, 0);
+
+    final restoredStorage = _FakeStorageService(exported);
+    final restoredStore = AppStore(storage: restoredStorage);
+    await _waitForInit(restoredStore);
+
+    expect(restoredStore.catalogItemsSorted(), hasLength(2));
+    expect(restoredStore.catalogItemsSorted(activeOnly: true), hasLength(1));
+    expect(
+      restoredStore.catalogItemsSorted(activeOnly: true).single.name,
+      'Café molido',
+    );
   });
 
   test('credit purchases count as scheduled expenses by period', () async {

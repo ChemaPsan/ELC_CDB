@@ -1547,6 +1547,11 @@ class _MovementsDetailScreenState extends State<MovementsDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.type == MovementDetailType.porCobrar &&
+        !_canUseFeature(context, AppFeature.receivables)) {
+      return const _PlusLockedScaffold(feature: AppFeature.receivables);
+    }
+
     final items = _itemsFromStore(context);
     final total = items.fold<double>(0, (sum, e) => sum + e.pendingAmount);
     final text = AppText.of(context);

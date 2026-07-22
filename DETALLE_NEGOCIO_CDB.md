@@ -169,6 +169,29 @@ Reglas clave:
 - Una venta a crédito no infla ingresos hasta que se registre el cobro.
 - Los estados de cuenta muestran un detalle específico de ventas del periodo.
 
+### 5.3.2 Catálogo de productos y servicios
+
+La app permite crear un catálogo básico desde la sección de módulos junto a Ventas.
+
+Cada elemento de catálogo puede incluir:
+
+- Tipo: producto o servicio.
+- Nombre.
+- Precio.
+- Unidad opcional.
+- Descripción opcional.
+- Foto tomada con cámara o cargada desde galería.
+- Estado activo o inactivo.
+
+Reglas clave:
+
+- El catálogo forma parte de CDB PLUS.
+- El catálogo no modifica ingresos, ventas, gastos, cuentas por cobrar ni utilidad.
+- Solo los elementos activos se incluyen en el PDF de catálogo.
+- Las fotos se procesan localmente, se redimensionan y se comprimen antes de guardarse.
+- Las fotos se guardan en almacenamiento privado local de la app y se incluyen en el respaldo cifrado.
+- El catálogo se guarda dentro del estado local de la app y forma parte del respaldo/restauración.
+
 ### 5.4 Otros ingresos y cobros
 
 Los cobros recibidos de cuentas por cobrar se muestran como otros ingresos.

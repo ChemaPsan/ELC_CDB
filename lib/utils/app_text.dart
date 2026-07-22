@@ -25,6 +25,72 @@ class AppText {
   String get modules => english ? 'Modules' : 'Módulos';
   String get moreModules => english ? 'More modules' : 'Más módulos';
   String get sales => english ? 'Sales' : 'Ventas';
+  String get catalog => english ? 'Catalog' : 'Catálogo';
+  String get catalogHint => english
+      ? 'Create a simple list of products and services to share as PDF.'
+      : 'Crea una lista simple de productos y servicios para compartir en PDF.';
+  String get addCatalogItem =>
+      english ? 'Add item' : 'Agregar producto/servicio';
+  String get editCatalogItem => english ? 'Edit item' : 'Editar elemento';
+  String get saveCatalogItem => english ? 'Save item' : 'Guardar elemento';
+  String get exportCatalogPdf =>
+      english ? 'Export catalog PDF' : 'Exportar catálogo PDF';
+  String get catalogProducts => english ? 'Products' : 'Productos';
+  String get catalogServices => english ? 'Services' : 'Servicios';
+  String get catalogProduct => english ? 'Product' : 'Producto';
+  String get catalogService => english ? 'Service' : 'Servicio';
+  String get catalogItemType => english ? 'Item type' : 'Tipo de elemento';
+  String get catalogPhoto => english ? 'Photo' : 'Foto';
+  String get catalogPhotoHint => english
+      ? 'Stored locally and optimized to save space.'
+      : 'Se guarda localmente y se optimiza para ocupar menos espacio.';
+  String get takePhoto => english ? 'Camera' : 'Cámara';
+  String get choosePhoto => english ? 'Gallery' : 'Galería';
+  String get removePhoto => english ? 'Remove photo' : 'Quitar foto';
+  String get catalogImageError => english
+      ? 'Could not process the image.'
+      : 'No se pudo procesar la imagen.';
+  String get catalogItemName => english ? 'Name' : 'Nombre';
+  String get price => english ? 'Price' : 'Precio';
+  String get catalogUnit => english ? 'Unit' : 'Unidad';
+  String get catalogUnitOptional =>
+      english ? 'Unit (optional)' : 'Unidad (opcional)';
+  String get descriptionOptional =>
+      english ? 'Description (optional)' : 'Descripción (opcional)';
+  String get catalogActive =>
+      english ? 'Visible in catalog' : 'Visible en catálogo';
+  String get catalogInactive => english ? 'Inactive' : 'Inactivo';
+  String get noCatalogItems => english
+      ? 'Add your first product or service to build your catalog.'
+      : 'Agrega tu primer producto o servicio para crear tu catálogo.';
+  String get catalogNoActiveItems => english
+      ? 'There are no active catalog items to export.'
+      : 'No hay elementos activos del catálogo para exportar.';
+  String get catalogNameRequired =>
+      english ? 'Enter the item name.' : 'Ingresa el nombre del elemento.';
+  String get catalogItemSaved =>
+      english ? 'Catalog item saved.' : 'Elemento de catálogo guardado.';
+  String get catalogItemDeleted =>
+      english ? 'Catalog item deleted.' : 'Elemento de catálogo eliminado.';
+  String get deleteCatalogItem =>
+      english ? 'Delete catalog item' : 'Eliminar elemento';
+  String get deleteCatalogItemQuestion => english
+      ? 'This item will be removed from your catalog.'
+      : 'Este elemento se quitará de tu catálogo.';
+  String get markCatalogInactive =>
+      english ? 'Mark inactive' : 'Marcar inactivo';
+  String get markCatalogActive => english ? 'Mark active' : 'Marcar activo';
+  String get catalogPdfTitle => english
+      ? 'Products and services catalog'
+      : 'Catálogo de productos y servicios';
+  String get catalogActiveItems =>
+      english ? 'Active items' : 'Elementos activos';
+  String get catalogPdfError => english
+      ? 'Could not generate the catalog PDF.'
+      : 'No se pudo generar el PDF del catálogo.';
+  String get catalogFilePrefix => english ? 'CDB catalog' : 'Catalogo CDB';
+  String get more => english ? 'More' : 'Más';
+  String get cancel => english ? 'Cancel' : 'Cancelar';
   String get sale => english ? 'Sale' : 'Venta';
   String get registerSale => english ? 'Register sale' : 'Registrar venta';
   String get saveSale => english ? 'Save sale' : 'Guardar venta';
@@ -173,6 +239,9 @@ class AppText {
   String get plusBenefitSales => english
       ? 'Sales: cash and credit sales connected to income and receivables.'
       : 'Ventas: ventas de contado y crédito conectadas a ingresos y cuentas por cobrar.';
+  String get plusBenefitCatalog => english
+      ? 'Catalog: products and services with photos and PDF export.'
+      : 'Catálogo: productos y servicios con fotos y exportación PDF.';
   String get plusBenefitStatements => english
       ? 'Statements: reports and PDF or Excel exports.'
       : 'Estados de cuenta: reportes y exportación PDF o Excel.';

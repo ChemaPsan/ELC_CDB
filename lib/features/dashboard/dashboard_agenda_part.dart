@@ -95,11 +95,15 @@ class _AgendaTabState extends State<_AgendaTab> {
 
   void _openExistingFinancialRecords(RegisterMovementType type) {
     if (type == RegisterMovementType.receivable) {
-      Navigator.push(
+      _guardPlusFeature(
         context,
-        MaterialPageRoute(
-          builder: (_) =>
-              const MovementsDetailScreen(type: MovementDetailType.porCobrar),
+        AppFeature.receivables,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                const MovementsDetailScreen(type: MovementDetailType.porCobrar),
+          ),
         ),
       );
       return;

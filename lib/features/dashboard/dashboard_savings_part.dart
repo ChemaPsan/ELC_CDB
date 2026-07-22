@@ -67,6 +67,10 @@ class SavingsPlansScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!_canUseFeature(context, AppFeature.savings)) {
+      return const _PlusLockedScaffold(feature: AppFeature.savings);
+    }
+
     final store = context.watch<AppStore>();
     final plans = store.savingsPlans;
     final totalSaved = store.totalSaved;
@@ -2028,6 +2032,10 @@ class _BackupTransferScreenState extends State<BackupTransferScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_canUseFeature(context, AppFeature.backup)) {
+      return const _PlusLockedScaffold(feature: AppFeature.backup);
+    }
+
     final text = AppText.of(context);
 
     return Scaffold(
@@ -2531,6 +2539,10 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_canUseFeature(context, AppFeature.statements)) {
+      return const _PlusLockedScaffold(feature: AppFeature.statements);
+    }
+
     final store = context.watch<AppStore>();
     final text = AppText.of(context);
     final summary = store.statementSummary(_from, _to);

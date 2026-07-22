@@ -4,6 +4,10 @@
 <dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Usamos Face ID para desbloquear CDB.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>CDB usa la cámara para tomar fotos de productos y servicios del catálogo.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CDB usa tu galería para agregar fotos locales al catálogo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

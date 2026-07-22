@@ -44,6 +44,223 @@ Usar una entrada nueva al inicio de la seccion "Historial".
 
 ## Historial
 
+## 2026-07-21 - Recomendaciones Play Console version anterior
+
+- Autor/agente: Codex.
+- Agentes consultados: Publicacion Play Store y App Store; UI/UX Flutter; Calidad y pruebas; Arquitectura y estado.
+- Tipo de cambio: Publicacion | Configuracion | Calidad tecnica.
+- Archivos modificados:
+  - `android/app/build.gradle.kts`
+  - `android/app/proguard-rules.pro`
+  - `pubspec.yaml`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Revisar las cuatro acciones recomendadas de Google Play Console para la version `1.2.6+22` antes de cerrar la nueva version.
+- Resumen tecnico:
+  - Las recomendaciones de edge-to-edge ya estaban cubiertas en la version actual mediante `enableEdgeToEdge()` en `MainActivity` y `SystemUiMode.edgeToEdge` en Flutter.
+  - Se retiro `assets/images/logo.png` del empaquetado Flutter porque no se usa en `lib/` y pesaba 1.2 MB como asset declarado.
+  - Se activo R8 en release con `isMinifyEnabled = true`, `isShrinkResources = true` y `proguard-android-optimize.txt`.
+  - Se agrego `android/app/proguard-rules.pro` como archivo de reglas del proyecto.
+- Impacto esperado:
+  - El bundle final reduce assets no usados y aplica optimizacion de codigo/recursos Android en release.
+  - Las recomendaciones de Play Console deberian reducirse tras subir y reescanear el nuevo `.aab`.
+- Riesgo:
+  - Medio-bajo. R8 puede revelar reglas faltantes en plugins, por eso se valida con build release completo.
+- Validacion:
+  - `flutter pub get`
+  - `flutter test` con 16 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes del proyecto; no reporta errores nuevos.
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH flutter build appbundle --release` genero `build/app/outputs/bundle/release/app-release.aab` de 50.8 MB con R8/resource shrinking activo.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Revisar Play Console despues de subir el bundle, porque las recomendaciones dependen del reescaneo de Google.
+
+## 2026-07-21 - Catalogo como modulo PLUS
+
+- Autor/agente: Codex.
+- Agentes consultados: Monetizacion PLUS; Nuevos modulos; UI/UX Flutter; Arquitectura y estado; Calidad y pruebas.
+- Tipo de cambio: Monetizacion | Funcional | UI/UX | Documentacion | Publicacion.
+- Archivos modificados:
+  - `lib/services/entitlement_service.dart`
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `lib/features/dashboard/dashboard_catalog_part.dart`
+  - `lib/utils/app_text.dart`
+  - `MATRIZ_VERSIONES_CDB.md`
+  - `DETALLE_NEGOCIO_CDB.md`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Definir Catalogo, fotos locales y exportacion PDF de catalogo como funcionalidades PLUS antes de cerrar la version.
+- Resumen tecnico:
+  - Se agrego `AppFeature.catalog` al servicio de permisos PLUS.
+  - El menu de modulos muestra Catálogo con etiqueta PLUS cuando no hay compra activa.
+  - La pantalla de Catálogo valida PLUS al abrir y muestra el scaffold de bloqueo si no hay acceso.
+  - Se agrego Catálogo a los beneficios de la hoja de desbloqueo PLUS.
+  - La matriz comercial marca Catálogo, foto local y exportacion PDF de catalogo como PLUS.
+- Impacto esperado:
+  - Usuarios sin PLUS no pueden administrar ni exportar catálogos.
+  - Usuarios PLUS conservan el flujo completo de catálogo, fotos locales y PDF.
+- Riesgo:
+  - Bajo-medio. Cambio acotado a permisos de monetizacion y documentacion; no modifica persistencia ni procesamiento de imagenes.
+- Validacion:
+  - `dart format lib/services/entitlement_service.dart lib/features/dashboard/dashboard_screen.dart lib/features/dashboard/dashboard_catalog_part.dart lib/utils/app_text.dart`
+  - `flutter test` con 16 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes del proyecto; no reporta errores nuevos.
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH flutter build appbundle --release` regenero `build/app/outputs/bundle/release/app-release.aab` de 51.9 MB.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Ninguno.
+
+## 2026-07-21 - Actualizacion Play Billing Library 8
+
+- Autor/agente: Codex.
+- Agentes consultados: Monetizacion PLUS; Publicacion Play Store y App Store; Calidad y pruebas; Arquitectura y estado.
+- Tipo de cambio: Dependencias | Monetizacion | Publicacion | Configuracion.
+- Archivos modificados:
+  - `pubspec.yaml`
+  - `pubspec.lock`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Atender la notificacion de Google Play Console que exige usar Google Play Billing Library 8.0.0 o posterior antes del 31 de agosto de 2026.
+- Resumen tecnico:
+  - Se actualizo `in_app_purchase` de `3.2.3` a `3.3.0`.
+  - Se agrego `in_app_purchase_android: ^0.5.0` como dependencia directa para fijar la implementacion Android con `com.android.billingclient:billing:8.0.0`.
+  - Se verifico que `in_app_purchase_android-0.5.0/android/build.gradle.kts` declara `implementation("com.android.billingclient:billing:8.0.0")`.
+  - Se actualizo la version de app a `1.2.7+23` para permitir subir un nuevo bundle a Google Play.
+  - No se modifico el flujo funcional de compra/restauracion PLUS.
+- Impacto esperado:
+  - El nuevo bundle Android cumple el requisito de Google Play Billing Library 8.0.0+.
+  - La compra unica PLUS conserva el flujo existente mediante `InAppPurchase`.
+- Riesgo:
+  - Medio. Toca dependencias de facturacion y publicacion; el uso actual no llama APIs removidas como `queryPurchaseHistory`.
+- Validacion:
+  - `flutter pub get`
+  - `flutter test` con 16 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes del proyecto; no reporta errores nuevos.
+  - `rg -n "queryPurchaseHistory|queryPurchaseHistoryAsync|InAppPurchaseAndroidPlatformAddition|in_app_purchase_android" lib test android pubspec.yaml pubspec.lock`
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH ./gradlew assembleDebug --stacktrace` con `BUILD SUCCESSFUL`.
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH flutter build appbundle --release` genero `build/app/outputs/bundle/release/app-release.aab` de 51.9 MB.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Subir `build/app/outputs/bundle/release/app-release.aab` a Google Play Console para que la advertencia se reevalúe.
+
+## 2026-07-21 - Fotos locales para Catalogo
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; Nuevos modulos; UI/UX Flutter; Reportes y exportaciones; Seguridad y respaldo; Publicacion Play Store y App Store; Calidad y pruebas.
+- Tipo de cambio: Funcional | UI/UX | Arquitectura | Seguridad | Configuracion | Publicacion | Pruebas.
+- Archivos modificados:
+  - `pubspec.yaml`
+  - `pubspec.lock`
+  - `android/app/src/main/AndroidManifest.xml`
+  - `ios/Runner/Info.plist`
+  - `lib/services/catalog_image_service.dart`
+  - `lib/services/backup_transfer_service.dart`
+  - `lib/models/catalog_item_record.dart`
+  - `lib/state/app_store.dart`
+  - `lib/features/dashboard/catalog_pdf_service.dart`
+  - `lib/features/dashboard/dashboard_catalog_part.dart`
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `lib/utils/app_text.dart`
+  - `DETALLE_NEGOCIO_CDB.md`
+  - `MATRIZ_VERSIONES_CDB.md`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Permitir que cada producto o servicio del catalogo tenga una foto tomada con camara o cargada desde galeria, manteniendo todo el procesamiento local.
+- Resumen tecnico:
+  - Se agregaron `image_picker`, `path_provider` e `image`.
+  - Se creo `CatalogImageService` para leer imagen, corregir orientacion, redimensionar a maximo 900 px, comprimir JPG y guardar copia privada local.
+  - El formulario de Catalogo permite tomar foto, elegir desde galeria y quitar foto.
+  - La lista y el PDF renderizan la foto local con fallback al icono del tipo de elemento.
+  - El respaldo cifrado incluye las fotos optimizadas y al restaurar las reescribe en almacenamiento local privado.
+  - Se agregaron permisos Android de camara opcional y textos iOS de camara/galeria para futura publicacion Apple.
+- Impacto esperado:
+  - El usuario puede enriquecer el catalogo con fotos sin subir datos a ningun servicio externo.
+  - Las imagenes ocupan menos espacio por redimensionado y compresion local.
+- Riesgo:
+  - Medio. Agrega dependencias, permisos nativos y manejo de archivos locales; no modifica reglas financieras.
+- Validacion:
+  - `flutter pub get`
+  - `dart format lib/services/catalog_image_service.dart lib/services/backup_transfer_service.dart lib/models/catalog_item_record.dart lib/state/app_store.dart lib/features/dashboard/catalog_pdf_service.dart lib/features/dashboard/dashboard_catalog_part.dart lib/features/dashboard/dashboard_screen.dart lib/utils/app_text.dart test/widget_test.dart`
+  - `flutter test` con 16 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes del proyecto; no reporta avisos nuevos del modulo Catalogo/fotos.
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH ./gradlew assembleDebug --stacktrace` con `BUILD SUCCESSFUL`.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Validar manualmente en dispositivo Android real el flujo de camara y galeria.
+
+## 2026-07-21 - Modulo Catalogo de productos y servicios
+
+- Autor/agente: Codex.
+- Agentes consultados: Nuevos modulos; Arquitectura y estado; UI/UX Flutter; Reportes y exportaciones; Seguridad y respaldo; Calidad y pruebas.
+- Tipo de cambio: Funcional | UI/UX | Arquitectura | Documentacion | Pruebas.
+- Archivos modificados:
+  - `lib/models/catalog_item_record.dart`
+  - `lib/data/database/local_storage_service.dart`
+  - `lib/state/app_store.dart`
+  - `lib/features/dashboard/catalog_pdf_service.dart`
+  - `lib/features/dashboard/dashboard_catalog_part.dart`
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `lib/utils/app_text.dart`
+  - `test/widget_test.dart`
+  - `MATRIZ_VERSIONES_CDB.md`
+  - `DETALLE_NEGOCIO_CDB.md`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Agregar un modulo junto a Ventas para que el usuario cree catalogos basicos de productos y servicios y pueda compartirlos como PDF.
+- Resumen tecnico:
+  - Se agrego `CatalogItemRecord` con soporte JSON y campo `imagePath` opcional reservado para fase 2.
+  - Se conecto el catalogo a `PersistedAppState`, `LocalStorageService`, backup/restauracion y `AppStore`.
+  - Se agrego pantalla de Catalogo con alta, edicion, eliminacion, activacion/inactivacion, metricas y exportacion PDF.
+  - Se agregaron textos bilingues y documentacion del modulo como funcionalidad gratuita.
+- Impacto esperado:
+  - Los usuarios pueden administrar un catalogo simple sin afectar ventas, ingresos, deudas, gastos ni utilidad.
+  - El PDF incluye solo productos y servicios activos.
+- Riesgo:
+  - Medio-bajo. Agrega persistencia nueva y PDF, pero no modifica reglas financieras ni movimientos existentes.
+- Validacion:
+  - `dart format lib/models/catalog_item_record.dart lib/data/database/local_storage_service.dart lib/state/app_store.dart lib/features/dashboard/catalog_pdf_service.dart lib/features/dashboard/dashboard_catalog_part.dart lib/features/dashboard/dashboard_screen.dart lib/utils/app_text.dart test/widget_test.dart`
+  - `flutter test` con 16 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes del proyecto; no reporta avisos nuevos del modulo Catalogo.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Ninguno. La fase 2 de fotos quedo registrada en una entrada posterior.
+
+## 2026-07-19 - Blindaje de accesos PLUS
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; Monetizacion PLUS; Agenda y recordatorios; Calidad y pruebas.
+- Tipo de cambio: Funcional | UI/UX | Monetizacion.
+- Archivos modificados:
+  - `lib/features/dashboard/dashboard_agenda_part.dart`
+  - `lib/features/dashboard/dashboard_movements_part.dart`
+  - `lib/features/dashboard/dashboard_savings_part.dart`
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Revisar que la version vigente conserve bloqueos PLUS y cerrar rutas directas que pudieran abrir funciones premium sin compra.
+- Resumen tecnico:
+  - El contador de cuentas por cobrar dentro de Agenda ahora pasa por `AppFeature.receivables` antes de abrir el detalle.
+  - Se agrego un scaffold de bloqueo reutilizable para pantallas premium.
+  - Ahorros, respaldo, estados de cuenta y detalle de cuentas por cobrar validan PLUS al construir la pantalla, aun si se abren desde una ruta futura no protegida.
+- Impacto esperado:
+  - Las funciones premium siguen requiriendo compra/restauracion PLUS antes de consultar o ejecutar sus pantallas principales.
+  - Las funciones gratuitas existentes, incluidos ingresos, gastos y cuentas por pagar, se conservan disponibles.
+- Riesgo:
+  - Bajo. Cambio acotado a validaciones de acceso y pantalla de bloqueo; no modifica persistencia ni reglas financieras.
+- Validacion:
+  - `dart format lib/features/dashboard/dashboard_agenda_part.dart lib/features/dashboard/dashboard_movements_part.dart lib/features/dashboard/dashboard_savings_part.dart lib/features/dashboard/dashboard_screen.dart`
+  - `flutter test` con 15 pruebas correctas.
+  - `flutter analyze` conserva avisos preexistentes del proyecto; reporta 33 issues informativos/warning sin errores nuevos asociados al cambio.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Ninguno.
+
 ## 2026-07-09 - Release Android 1.2.6+22 para Play Console
 
 - Autor/agente: Codex.

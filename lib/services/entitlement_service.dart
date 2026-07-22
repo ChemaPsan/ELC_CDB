@@ -4,7 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum AppFeature { agenda, savings, receivables, sales, statements, backup }
+enum AppFeature {
+  agenda,
+  savings,
+  receivables,
+  sales,
+  catalog,
+  statements,
+  backup,
+}
 
 class EntitlementService extends ChangeNotifier {
   EntitlementService();
@@ -55,6 +63,7 @@ class EntitlementService extends ChangeNotifier {
       AppFeature.savings ||
       AppFeature.receivables ||
       AppFeature.sales ||
+      AppFeature.catalog ||
       AppFeature.statements ||
       AppFeature.backup => _isPlusUnlocked,
     };

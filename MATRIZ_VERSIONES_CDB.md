@@ -18,6 +18,9 @@ Este documento define la separación inicial de funcionalidades entre la versió
 | Tema claro, oscuro y sistema | Sí | Sí |
 | Resumen general | Sí | Sí |
 | Registro de ventas | No | Sí |
+| Catálogo de productos y servicios | No | Sí |
+| Foto local en catálogo | No | Sí |
+| Exportación PDF de catálogo | No | Sí |
 | Registro de ingresos | Sí | Sí |
 | Registro de gastos | Sí | Sí |
 | Consulta de ingresos | Sí | Sí |
@@ -41,6 +44,7 @@ Este documento define la separación inicial de funcionalidades entre la versió
 |---|---|
 | Agenda | Permite organizar eventos, notas, checklist e indicadores por fecha. |
 | Ventas | Permite registrar ventas de contado o credito y conectarlas con ingresos o cuentas por cobrar. |
+| Catálogo | Permite crear una lista basica de productos y servicios con precio, descripcion y exportacion PDF. |
 | Ahorros | Permite crear y dar seguimiento a metas de ahorro. |
 | Cuentas por cobrar | Permite registrar pendientes de cobro y consultar su estado. |
 | Estados de cuenta | Permite generar reportes o estados de cuenta desde la información registrada. |

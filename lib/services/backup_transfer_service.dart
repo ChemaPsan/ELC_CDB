@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -6,6 +7,7 @@ import 'package:archive/archive.dart';
 import 'package:cryptography/cryptography.dart';
 
 import '../data/database/local_storage_service.dart';
+import 'catalog_image_service.dart';
 
 class BackupTransferException implements Exception {
   final String code;
@@ -40,6 +42,7 @@ class BackupTransferService {
       'createdAt': DateTime.now().toIso8601String(),
       'appVersion': appVersion,
       'data': state.toJson(),
+      'catalogImages': await _catalogImagesForBackup(state),
     };
 
     final plainBytes = utf8.encode(jsonEncode(payload));
@@ -130,9 +133,18 @@ class BackupTransferService {
         throw const BackupTransferException('invalidFile');
       }
 
-      return PersistedAppState.fromJson(
+      final restoredState = PersistedAppState.fromJson(
         Map<String, dynamic>.from(payloadMap['data'] as Map),
       );
+      final catalogImages = payloadMap['catalogImages'];
+      if (catalogImages is Map) {
+        return _restoreCatalogImages(
+          restoredState,
+          Map<String, dynamic>.from(catalogImages),
+        );
+      }
+
+      return restoredState;
     } on BackupTransferException {
       rethrow;
     } on SecretBoxAuthenticationError {
@@ -155,5 +167,55 @@ class BackupTransferService {
   List<int> _secureRandomBytes(int length) {
     final random = Random.secure();
     return List<int>.generate(length, (_) => random.nextInt(256));
+  }
+
+  Future<Map<String, String>> _catalogImagesForBackup(
+    PersistedAppState state,
+  ) async {
+    final images = <String, String>{};
+
+    for (final item in state.catalogItems) {
+      final imagePath = item.imagePath;
+      if (imagePath == null || imagePath.isEmpty) continue;
+
+      final file = File(imagePath);
+      if (!await file.exists()) continue;
+
+      images[item.id] = base64Encode(await file.readAsBytes());
+    }
+
+    return images;
+  }
+
+  Future<PersistedAppState> _restoreCatalogImages(
+    PersistedAppState state,
+    Map<String, dynamic> catalogImages,
+  ) async {
+    if (catalogImages.isEmpty) return state;
+
+    final directory = await CatalogImageService.catalogImageDirectory();
+    final restoredItems = <dynamic>[];
+
+    for (final item in state.catalogItems) {
+      final rawImage = catalogImages[item.id] as String?;
+      if (rawImage == null || rawImage.isEmpty) {
+        restoredItems.add(item.toJson());
+        continue;
+      }
+
+      final bytes = base64Decode(rawImage);
+      final file = File(
+        '${directory.path}/catalog_${item.id}_${DateTime.now().microsecondsSinceEpoch}.jpg',
+      );
+      await file.writeAsBytes(bytes, flush: true);
+
+      final json = item.toJson();
+      json['imagePath'] = file.path;
+      restoredItems.add(json);
+    }
+
+    final json = state.toJson();
+    json['catalogItems'] = restoredItems;
+    return PersistedAppState.fromJson(json);
   }
 }
