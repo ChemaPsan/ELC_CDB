@@ -44,6 +44,126 @@ Usar una entrada nueva al inicio de la seccion "Historial".
 
 ## Historial
 
+## 2026-07-27 - Version 1.2.8+24 para Google Play
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; UI/UX Flutter; Monetizacion PLUS; Reportes y exportaciones; Publicacion Play Store y App Store; Calidad y pruebas.
+- Tipo de cambio: Funcional | UI/UX | Pruebas | Publicacion.
+- Archivos modificados:
+  - `lib/features/dashboard/catalog_pdf_service.dart`
+  - `lib/features/dashboard/dashboard_catalog_part.dart`
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `lib/utils/app_text.dart`
+  - `test/local_catalog_flow_test.dart`
+  - `pubspec.yaml`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Preparar la siguiente version para liberacion en Google Play, incorporando el envio del PDF de catalogo y corrigiendo la apertura local de Catalogo desde el menu de modulos.
+- Resumen tecnico:
+  - Se agrego `shareCatalogPdf` al servicio de PDF de Catalogo usando `SharePlus.instance.share` con `XFile.fromData` y `mimeType: application/pdf`.
+  - La pantalla de Catalogo ahora expone la accion `Enviar PDF` junto a exportar PDF.
+  - Se corrigio la lectura de acceso PLUS del item Catalogo dentro del `PopupMenuButton` usando `listen: false`.
+  - Se agregaron textos ES/EN para enviar PDF y texto de compartido.
+  - Se agrego una prueba de widget para validar el flujo menu de modulos -> Catalogo -> acciones de PDF.
+  - Se incremento la version a `1.2.8+24`.
+- Impacto esperado:
+  - Usuarios PLUS pueden abrir Catalogo desde modulos y compartir el PDF de productos/servicios desde Android/iOS/Web compatibles.
+  - La version gratis conserva los modulos acordados sin desbloquear funciones PLUS.
+  - El flujo de compra/restauracion PLUS y el producto `cdb_plus_lifetime` no cambian.
+- Riesgo:
+  - Bajo-medio. Toca exportacion/compartido de PDF y navegacion de Catalogo, pero no modifica persistencia, pagos, Billing ni reglas financieras.
+- Validacion:
+  - `flutter pub get`
+  - `dart format lib/features/dashboard/catalog_pdf_service.dart lib/features/dashboard/dashboard_catalog_part.dart lib/features/dashboard/dashboard_screen.dart lib/utils/app_text.dart test/local_catalog_flow_test.dart`
+  - Revision de `MATRIZ_VERSIONES_CDB.md`: ventas, catalogo/fotos/PDF, respaldo, agenda, ahorros, cuentas por cobrar y estados de cuenta siguen como PLUS.
+  - `flutter test` con 17 pruebas correctas.
+  - `flutter analyze` conserva 33 avisos preexistentes; no reporta errores nuevos del cambio.
+  - Verificacion de Billing: `in_app_purchase_android 0.5.0` sigue declarando `com.android.billingclient:billing:8.0.0`.
+  - `JAVA_HOME=/home/chema/.local/share/cdb-tools/jdk17 PATH=/home/chema/.local/share/cdb-tools/jdk17/bin:$PATH flutter build appbundle --release` genero `build/app/outputs/bundle/release/app-release.aab` de 50.8 MB.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Subir `build/app/outputs/bundle/release/app-release.aab` a Google Play Console y validar manualmente el share sheet en Android real.
+
+## 2026-07-27 - Correccion de apertura de Catalogo desde modulos
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; UI/UX Flutter; Monetizacion PLUS; Calidad y pruebas.
+- Tipo de cambio: Funcional | UI/UX | Pruebas.
+- Archivos modificados:
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `test/local_catalog_flow_test.dart`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Corregir que al tocar el boton de modulos no se pudiera visualizar correctamente la opcion/pantalla de Catalogo en local.
+- Resumen tecnico:
+  - Se cambio la lectura de acceso PLUS del item Catalogo en el `PopupMenuButton` para usar `_canUseFeature(..., listen: false)`.
+  - El problema era que el menu evaluaba `context.watch` desde el callback del popup, fuera del ciclo de build permitido por Provider.
+  - Se agrego una prueba de widget que abre el menu de modulos, selecciona Catalogo y valida que aparecen las acciones `Agregar producto/servicio`, `Exportar catalogo PDF` y `Enviar PDF`.
+- Impacto esperado:
+  - El icono original de modulos conserva su estetica previa y ahora permite abrir Catalogo correctamente en local.
+- Riesgo:
+  - Bajo. Cambio acotado a la lectura de Provider en el item del menu; no modifica compras, persistencia, PDF ni reglas financieras.
+- Validacion:
+  - `dart format lib/features/dashboard/dashboard_screen.dart test/local_catalog_flow_test.dart`
+  - `flutter test test/local_catalog_flow_test.dart` con 1 prueba correcta.
+  - `flutter test` con 17 pruebas correctas.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Validar manualmente el share sheet en Android real, porque Linux no soporta compartir archivos con `share_plus`.
+
+## 2026-07-27 - Restauracion visual del boton de modulos
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; UI/UX Flutter; Calidad y pruebas.
+- Tipo de cambio: UI/UX.
+- Archivos modificados:
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Revertir el cambio visual que mostraba el texto `Mas modulos`, porque alteraba la estetica original y no resolvia el problema real de apertura/visualizacion del modulo.
+- Resumen tecnico:
+  - El acceso de modulos volvio a ser el boton cuadrado compacto con `Icons.menu_rounded`, ancho 42 y sin texto visible.
+  - Se conserva la logica previa de `PopupMenuButton` para seleccionar Ventas o Catalogo.
+- Impacto esperado:
+  - La barra principal recupera la apariencia anterior, sin una pestana o boton textual de `Mas modulos`.
+- Riesgo:
+  - Bajo. Reversion acotada al widget visual del boton; no toca compras, PLUS, catalogo, PDF ni persistencia.
+- Validacion:
+  - `dart format lib/features/dashboard/dashboard_screen.dart`
+  - `flutter test` con 16 pruebas correctas.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Validar el problema original de por que al seleccionar el menu no se ve el modulo en local.
+
+## 2026-07-27 - Boton visible de Mas modulos
+
+- Autor/agente: Codex.
+- Agentes consultados: Arquitectura y estado; UI/UX Flutter; Monetizacion PLUS; Calidad y pruebas.
+- Tipo de cambio: UI/UX.
+- Archivos modificados:
+  - `lib/features/dashboard/dashboard_screen.dart`
+  - `TRAZABILIDAD_CDB.md`
+- Motivo:
+  - Hacer mas visible el acceso a Ventas y Catalogo desde la barra principal del dashboard, ya que el boton anterior solo mostraba un icono de menu y podia pasar desapercibido en local.
+- Resumen tecnico:
+  - El boton de modulos ahora muestra icono y texto `Mas modulos` en pantallas con espacio suficiente.
+  - En pantallas muy angostas conserva el formato compacto con icono para proteger el ancho de las tabs.
+  - No se modificaron reglas de acceso PLUS ni navegacion interna de Ventas/Catalogo.
+- Impacto esperado:
+  - El usuario puede identificar con claridad donde abrir Catálogo para exportar o compartir el PDF.
+- Riesgo:
+  - Bajo. Cambio acotado al layout del boton de modulos; no afecta persistencia, compras ni reglas financieras.
+- Validacion:
+  - `dart format lib/features/dashboard/dashboard_screen.dart`
+  - `flutter test` con 16 pruebas correctas.
+- Resultado:
+  - Correcto.
+- Pendientes:
+  - Validar visualmente en navegador o dispositivo real que el ancho del boton conviva bien con las tabs.
+
 ## 2026-07-21 - Recomendaciones Play Console version anterior
 
 - Autor/agente: Codex.

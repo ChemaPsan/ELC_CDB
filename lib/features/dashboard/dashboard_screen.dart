@@ -788,7 +788,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: _ModuleMenuItem(
             icon: Icons.inventory_2_outlined,
             label: text.catalog,
-            isPlus: !_canUseFeature(context, AppFeature.catalog),
+            isPlus: !_canUseFeature(context, AppFeature.catalog, listen: false),
           ),
         ),
       ],

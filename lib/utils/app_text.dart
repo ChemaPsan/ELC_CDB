@@ -35,6 +35,7 @@ class AppText {
   String get saveCatalogItem => english ? 'Save item' : 'Guardar elemento';
   String get exportCatalogPdf =>
       english ? 'Export catalog PDF' : 'Exportar catálogo PDF';
+  String get sendCatalogPdf => english ? 'Send PDF' : 'Enviar PDF';
   String get catalogProducts => english ? 'Products' : 'Productos';
   String get catalogServices => english ? 'Services' : 'Servicios';
   String get catalogProduct => english ? 'Product' : 'Producto';
@@ -88,6 +89,9 @@ class AppText {
   String get catalogPdfError => english
       ? 'Could not generate the catalog PDF.'
       : 'No se pudo generar el PDF del catálogo.';
+  String get catalogShareText => english
+      ? 'I am sharing my products and services catalog.'
+      : 'Te comparto mi catálogo de productos y servicios.';
   String get catalogFilePrefix => english ? 'CDB catalog' : 'Catalogo CDB';
   String get more => english ? 'More' : 'Más';
   String get cancel => english ? 'Cancel' : 'Cancelar';

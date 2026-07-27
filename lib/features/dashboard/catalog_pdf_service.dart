@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../models/catalog_item_record.dart';
 import '../../utils/app_text.dart';
@@ -13,15 +14,10 @@ class CatalogPdfService {
   const CatalogPdfService();
 
   Future<void> openCatalogPdf({
-    required String profileName,
     required List<CatalogItemRecord> items,
     bool english = false,
   }) async {
-    final bytes = await buildCatalogPdf(
-      profileName: profileName,
-      items: items,
-      english: english,
-    );
+    final bytes = await buildCatalogPdf(items: items, english: english);
 
     await Printing.layoutPdf(
       name: _fileName(AppText(english)),
@@ -29,8 +25,28 @@ class CatalogPdfService {
     );
   }
 
+  Future<void> shareCatalogPdf({
+    required List<CatalogItemRecord> items,
+    bool english = false,
+  }) async {
+    final text = AppText(english);
+    final bytes = await buildCatalogPdf(items: items, english: english);
+    final fileName = _fileName(text);
+
+    await SharePlus.instance.share(
+      ShareParams(
+        title: text.catalogPdfTitle,
+        subject: text.catalogPdfTitle,
+        text: text.catalogShareText,
+        files: [
+          XFile.fromData(bytes, name: fileName, mimeType: 'application/pdf'),
+        ],
+        fileNameOverrides: [fileName],
+      ),
+    );
+  }
+
   Future<Uint8List> buildCatalogPdf({
-    required String profileName,
     required List<CatalogItemRecord> items,
     bool english = false,
   }) async {
@@ -38,6 +54,12 @@ class CatalogPdfService {
     final pdf = pw.Document(title: text.catalogPdfTitle);
     final baseColor = PdfColor.fromHex('#9B0FC9');
     final activeItems = items.where((item) => item.isActive).toList();
+    final productCount = activeItems
+        .where((item) => item.type == CatalogItemType.product)
+        .length;
+    final serviceCount = activeItems
+        .where((item) => item.type == CatalogItemType.service)
+        .length;
 
     pdf.addPage(
       pw.MultiPage(
@@ -50,10 +72,11 @@ class CatalogPdfService {
         ),
         build: (context) => [
           pw.Container(
-            padding: const pw.EdgeInsets.all(18),
+            padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 2),
             decoration: pw.BoxDecoration(
-              borderRadius: pw.BorderRadius.circular(16),
-              border: pw.Border.all(color: PdfColors.grey300),
+              border: pw.Border(
+                bottom: pw.BorderSide(color: PdfColors.grey300, width: 0.7),
+              ),
             ),
             child: pw.Column(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -62,39 +85,21 @@ class CatalogPdfService {
                   text.catalogPdfTitle,
                   style: pw.TextStyle(
                     color: baseColor,
-                    fontSize: 24,
+                    fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
                   ),
                 ),
-                pw.SizedBox(height: 6),
+                pw.SizedBox(height: 3),
                 pw.Text(
-                  '${text.profile}: $profileName',
-                  style: const pw.TextStyle(fontSize: 11),
-                ),
-                pw.SizedBox(height: 12),
-                pw.Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _summaryCard(text.catalogActiveItems, activeItems.length),
-                    _summaryCard(
-                      text.catalogProducts,
-                      activeItems
-                          .where((item) => item.type == CatalogItemType.product)
-                          .length,
-                    ),
-                    _summaryCard(
-                      text.catalogServices,
-                      activeItems
-                          .where((item) => item.type == CatalogItemType.service)
-                          .length,
-                    ),
-                  ],
+                  '${text.catalogActiveItems}: ${activeItems.length}  |  '
+                  '${text.catalogProducts}: $productCount  |  '
+                  '${text.catalogServices}: $serviceCount',
+                  style: const pw.TextStyle(fontSize: 9),
                 ),
               ],
             ),
           ),
-          pw.SizedBox(height: 18),
+          pw.SizedBox(height: 14),
           if (activeItems.isEmpty)
             pw.Text(text.catalogNoActiveItems)
           else
@@ -104,28 +109,6 @@ class CatalogPdfService {
     );
 
     return pdf.save();
-  }
-
-  pw.Widget _summaryCard(String label, int value) {
-    return pw.Container(
-      width: 150,
-      padding: const pw.EdgeInsets.all(10),
-      decoration: pw.BoxDecoration(
-        color: PdfColors.grey100,
-        borderRadius: pw.BorderRadius.circular(10),
-      ),
-      child: pw.Column(
-        crossAxisAlignment: pw.CrossAxisAlignment.start,
-        children: [
-          pw.Text(label, style: const pw.TextStyle(fontSize: 9)),
-          pw.SizedBox(height: 4),
-          pw.Text(
-            value.toString(),
-            style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold),
-          ),
-        ],
-      ),
-    );
   }
 
   pw.Widget _catalogRow(

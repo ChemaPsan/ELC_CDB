@@ -87,7 +87,29 @@ class _CatalogTab extends StatelessWidget {
 
     try {
       await const CatalogPdfService().openCatalogPdf(
-        profileName: store.profile.name,
+        items: items,
+        english: store.profile.isEnglish,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      _showCdbNotice(context, text.catalogPdfError);
+    }
+  }
+
+  Future<void> _sharePdf(BuildContext context) async {
+    final text = AppText.read(context);
+    final store = context.read<AppStore>();
+    final items = store.catalogItemsSorted(activeOnly: true);
+
+    if (items.isEmpty) {
+      _showCdbNotice(context, text.catalogNoActiveItems);
+      return;
+    }
+
+    _showCdbNotice(context, text.generatingPdf);
+
+    try {
+      await const CatalogPdfService().shareCatalogPdf(
         items: items,
         english: store.profile.isEnglish,
       );
@@ -186,6 +208,12 @@ class _CatalogTab extends StatelessWidget {
                     icon: Icons.picture_as_pdf_outlined,
                     label: text.exportCatalogPdf,
                     onTap: () => _exportPdf(context),
+                  ),
+                  _ActionBtn(
+                    color: CdbColors.savings,
+                    icon: Icons.ios_share_outlined,
+                    label: text.sendCatalogPdf,
+                    onTap: () => _sharePdf(context),
                   ),
                 ],
               ),
